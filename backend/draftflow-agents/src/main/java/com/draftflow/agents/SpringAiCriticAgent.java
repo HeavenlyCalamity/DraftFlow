@@ -3,32 +3,50 @@ package com.draftflow.agents;
 import com.draftflow.core.dto.SceneSpec;
 import com.draftflow.core.dto.TopicBrief;
 import com.draftflow.core.dto.VideoStoryboard;
+import com.draftflow.rag.RagService;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
 @Service
 public class SpringAiCriticAgent implements CriticAgent {
+
+    private static final Logger log = LoggerFactory.getLogger(SpringAiCriticAgent.class);
 
     private static final String SYSTEM_PROMPT = """
             You are a strict executive producer and fact-checker.
             Evaluate the VideoStoryboard against the TopicBrief on a 0-100 scale across:
             1. Hook strength (does the opening immediately arrest attention?)
             2. Factual alignment (are claims grounded in the TopicBrief facts without hallucinations?)
-            3. Visual prompt clarity (are scene visualPrompts concrete and non-repetitive?)
-            4. Pacing & CTA quality.
+            3. Personal channel style adherence (does each scene follow the supplied style bible consistently?)
+            4. Visual prompt clarity (are scene visualPrompts concrete, filmable, and non-repetitive?)
+            5. Pacing, narration quality, and CTA.
+            Request specific changes when the style bible is ignored, scenes repeat, or visual direction is vague.
             Return JSON with score (0-100), approved (boolean), and concise actionable feedback.
             """;
 
     private final StructuredAgentCaller caller;
     private final AgentProperties properties;
+    private final RagService ragService;
 
-    public SpringAiCriticAgent(StructuredAgentCaller caller, AgentProperties properties) {
+    public SpringAiCriticAgent(StructuredAgentCaller caller, AgentProperties properties, RagService ragService) {
         this.caller = caller;
         this.properties = properties;
+        this.ragService = ragService;
     }
 
     @Override
     public CritiqueResult evaluate(TopicBrief brief, VideoStoryboard storyboard) {
         StringBuilder prompt = new StringBuilder();
+        try {
+            String styleBible = ragService.formatContext(brief.title() + " " + brief.angle(), 5, "brand_voice");
+            if (!styleBible.isBlank()) {
+                prompt.append("Personal Channel Style Bible (follow this as the creative brief):\n")
+                        .append(styleBible).append("\n\n");
+            }
+        } catch (Exception ex) {
+            log.warn("Style-bible lookup skipped during critique: {}", ex.getMessage());
+        }
         prompt.append("Topic Title: ").append(brief.title()).append('\n');
         prompt.append("Verified Key Facts:\n");
         if (brief.keyFacts() != null) {

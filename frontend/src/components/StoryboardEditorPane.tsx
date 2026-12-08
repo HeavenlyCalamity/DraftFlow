@@ -14,8 +14,15 @@ const EMPTY_STORYBOARD: VideoStoryboard = {
   hook: '',
   callToAction: '',
   musicMood: 'modern synth',
+  narrationLanguage: 'Hindi',
+  voice: 'hi-IN-SwaraNeural',
   scenes: [],
 };
+
+const HINDI_VOICES = [
+  { value: 'hi-IN-SwaraNeural', label: 'Swara · Hindi, female' },
+  { value: 'hi-IN-MadhurNeural', label: 'Madhur · Hindi, male' },
+];
 
 export function StoryboardEditorPane({ activeRun, onSaveStoryboard }: StoryboardEditorPaneProps) {
   const [mode, setMode] = useState<EditorMode>('visual');
@@ -181,6 +188,19 @@ export function StoryboardEditorPane({ activeRun, onSaveStoryboard }: Storyboard
               placeholder="Music mood (e.g. modern synth)"
               className="h-8 px-2.5 rounded text-xs bg-[var(--df-panel)] border border-[var(--df-border)]"
             />
+            <div className="h-8 px-2.5 rounded text-xs bg-[var(--df-panel)] border border-[var(--df-border)] flex items-center text-[var(--df-muted)]">
+              Hindi narration · हिंदी
+            </div>
+            <select
+              aria-label="Narration voice"
+              value={storyboard.voice || HINDI_VOICES[0].value}
+              onChange={(e) => setStoryboard({ ...storyboard, voice: e.target.value })}
+              className="h-8 px-2.5 rounded text-xs bg-[var(--df-panel)] border border-[var(--df-border)]"
+            >
+              {HINDI_VOICES.map((voice) => (
+                <option key={voice.value} value={voice.value}>{voice.label}</option>
+              ))}
+            </select>
           </div>
 
           <div className="space-y-2">

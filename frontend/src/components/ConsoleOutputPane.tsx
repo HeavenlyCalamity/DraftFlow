@@ -1,7 +1,7 @@
 import { Check, Download, Film, Share2, Sparkles, Terminal } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { api } from '../api/client';
-import type { PipelineRunResponse, PlatformMetadata, PlatformType, PublishRecord } from '../types';
+import type { PipelineRunResponse, PlatformMetadata, PlatformType, PublishRecord, VideoStoryboard } from '../types';
 
 interface ConsoleOutputPaneProps {
   activeRun: PipelineRunResponse | null;
@@ -19,6 +19,19 @@ export function ConsoleOutputPane({ activeRun, onApproved }: ConsoleOutputPanePr
   const [records, setRecords] = useState<PublishRecord[]>([]);
   const [busy, setBusy] = useState<string | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
+  const videoRef = useRef<HTMLVideoElement | null>(null);
+  let storyboard: VideoStoryboard | null = null;
+  try {
+    storyboard = activeRun?.storyboardJson ? JSON.parse(activeRun.storyboardJson) as VideoStoryboard : null;
+  } catch {
+    storyboard = null;
+  }
+  let sceneStart = 0;
+  const sceneTimeline = (storyboard?.scenes || []).map((scene, index) => {
+    const item = { ...scene, sceneNumber: scene.sceneNumber || index + 1, start: sceneStart };
+    sceneStart += Number(scene.targetDurationSeconds) || 4.5;
+    return item;
+  });
 
   useEffect(() => {
     setMetadata(null);
@@ -129,19 +142,49 @@ export function ConsoleOutputPane({ activeRun, onApproved }: ConsoleOutputPanePr
             </div>
           </div>
         ) : tab === 'video' ? (
-          <div className="flex flex-col sm:flex-row gap-4 items-start">
+          <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_minmax(240px,0.7fr)] gap-4 items-start">
             {activeRun.previewVideoUrl ? (
               <>
-                <div className="bg-black rounded-lg overflow-hidden border border-[var(--df-border)] max-h-64 flex items-center justify-center">
-                  <video
-                    controls
-                    poster={activeRun.previewThumbnailUrl || undefined}
-                    src={activeRun.previewVideoUrl}
-                    className="max-h-64 w-auto"
-                  />
+                <div className="min-w-0 space-y-3">
+                  <div className="bg-black rounded-xl overflow-hidden border border-[var(--df-border)] min-h-56 flex items-center justify-center">
+                    <video
+                      ref={videoRef}
+                      controls
+                      poster={activeRun.previewThumbnailUrl || undefined}
+                      src={activeRun.previewVideoUrl}
+                      className="max-h-[min(58vh,560px)] max-w-full w-auto"
+                    />
+                  </div>
+                  {sceneTimeline.length > 0 && (
+                    <div className="rounded-xl border border-[var(--df-border)] bg-[var(--df-code-bg)] p-3 space-y-2">
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="text-xs font-semibold">Scene timeline</div>
+                        <div className="text-[10px] text-[var(--df-muted)]">Select a scene to jump to it</div>
+                      </div>
+                      <div className="flex gap-2 overflow-x-auto pb-1">
+                        {sceneTimeline.map((scene) => (
+                          <button
+                            key={scene.sceneNumber}
+                            onClick={() => {
+                              if (videoRef.current) {
+                                videoRef.current.currentTime = scene.start;
+                                void videoRef.current.play();
+                              }
+                            }}
+                            className="min-w-36 max-w-52 flex-1 text-left rounded-lg border border-[var(--df-border)] bg-[var(--df-panel)] p-2.5 hover:border-[var(--df-accent)] transition cursor-pointer"
+                            title={`Jump to scene ${scene.sceneNumber}`}
+                          >
+                            <span className="block text-[10px] font-semibold text-[var(--df-accent)]">SCENE {String(scene.sceneNumber).padStart(2, '0')} · {Math.floor(scene.start / 60)}:{String(Math.floor(scene.start % 60)).padStart(2, '0')}</span>
+                            <span className="mt-1 block text-[11px] leading-relaxed line-clamp-3">{scene.narration}</span>
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
                 </div>
                 <div className="space-y-2.5 text-xs">
-                  <div className="font-semibold">Rendered Master Ready</div>
+                  <div className="font-semibold text-sm">{storyboard?.title || 'Rendered video'}</div>
+                  <div className="text-[11px] text-[var(--df-muted)]">{storyboard?.narrationLanguage || 'Hindi'} narration · AI generated scene visuals</div>
                   {activeRun.assets.map((a) => (
                     <div key={a.id} className="text-[11px] font-mono text-[var(--df-muted)]">
                       {a.assetType}: {a.storageKey}

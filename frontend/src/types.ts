@@ -35,6 +35,8 @@ export interface VideoStoryboard {
   hook: string;
   callToAction: string;
   musicMood: string;
+  narrationLanguage?: 'Hindi';
+  voice?: string;
   scenes: SceneSpec[];
 }
 

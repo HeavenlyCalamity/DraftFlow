@@ -28,7 +28,7 @@ class WorkerConfig:
             nvidia_genai_model=os.getenv("NVIDIA_GENAI_MODEL", "black-forest-labs/flux.1-schnell").strip(),
             local_diffusers_model=os.getenv("LOCAL_DIFFUSERS_MODEL", "stabilityai/sdxl-turbo").strip(),
             tts_voice=os.getenv("TTS_VOICE", "en-US-AndrewMultilingualNeural").strip(),
-            whisper_model=os.getenv("WHISPER_MODEL", "base.en").strip(),
+            whisper_model=os.getenv("WHISPER_MODEL", "base").strip(),
             poll_interval_seconds=int(os.getenv("POLL_INTERVAL_SECONDS", "15")),
             heartbeat_interval_seconds=int(os.getenv("HEARTBEAT_INTERVAL_SECONDS", "20")),
             work_dir=os.getenv("DRAFTFLOW_WORK_DIR", "./tmp_media"),

@@ -16,12 +16,16 @@ public class SpringAiScriptwriterAgent implements ScriptwriterAgent {
     private static final String SYSTEM_PROMPT = """
             You are an award-winning short-form and YouTube video scriptwriter and director.
             Write a tightly paced, high-retention VideoStoryboard JSON with 4 to 7 scenes.
+            Write all spoken narration, the title, hook, and call to action in natural, conversational Hindi using Devanagari.
+            Set narrationLanguage to "Hindi" and voice to "hi-IN-SwaraNeural". Keep visualPrompt in English for image generation.
             Requirements:
             - Scene 1 MUST deliver the hook in the first 3 seconds with zero fluff.
             - Every scene needs natural spoken narration, a rich cinematic visualPrompt
               optimized for AI video/image generation, a cameraCue (e.g., slow zoom-in, pan left),
               and a realistic targetDurationSeconds (typically 4.0 to 9.0 seconds per scene).
-            - Match the tone and style guidelines retrieved from the knowledge base if provided.
+            - Treat the retrieved channel style bible as the production spec: carry its visual medium, palette, lighting,
+              character rules, camera language, pacing, and narration tone consistently across every scene.
+            - Write image prompts in concrete production terms so generated frames can be reviewed against that spec.
             """;
 
     private final StructuredAgentCaller caller;

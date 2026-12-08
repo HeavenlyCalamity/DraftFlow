@@ -25,7 +25,7 @@ export function LeftPane({ activeRun, creatingNew, onCreatedRun }: LeftPaneProps
   const [formError, setFormError] = useState<string | null>(null);
 
   // RAG form state
-  const [docTitle, setDocTitle] = useState('');
+  const [docTitle, setDocTitle] = useState('My channel style bible');
   const [docCategory, setDocCategory] = useState('brand_voice');
   const [docContent, setDocContent] = useState('');
   const [ragStatus, setRagStatus] = useState<string | null>(null);
@@ -116,7 +116,7 @@ export function LeftPane({ activeRun, creatingNew, onCreatedRun }: LeftPaneProps
               <h2 className="text-base font-semibold">Launch New Video Pipeline</h2>
             </div>
             <p className="text-xs text-[var(--df-muted)] leading-relaxed">
-              Describe your video idea. Gemini Research Grounding + NVIDIA NIM + Supabase RAG will research facts, draft a storyboard, critique it, and queue a 1080p render job for your Kaggle GPU worker.
+              Describe your idea. DraftFlow researches the topic, writes a Hindi voiceover, creates cinematic images for each scene, and renders them into a captioned video. Review the storyboard and jump through scenes in the interactive preview.
             </p>
 
             <div>
@@ -270,14 +270,17 @@ export function LeftPane({ activeRun, creatingNew, onCreatedRun }: LeftPaneProps
         {tab === 'rag' && (
           <div className="space-y-5">
             <form onSubmit={handleIngest} className="space-y-3">
-              <div className="text-xs font-semibold">Ingest Brand Voice / Domain Knowledge</div>
+              <div className="text-sm font-semibold">Build your channel style bible</div>
+              <p className="text-xs leading-relaxed text-[var(--df-muted)]">
+                Save your own reference notes once. Every new storyboard and critique will use them to keep the visuals, pacing, characters, and Hindi narration consistent.
+              </p>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                 <input
                   type="text"
                   required
                   value={docTitle}
                   onChange={(e) => setDocTitle(e.target.value)}
-                  placeholder="Document title"
+                  placeholder="Profile name, e.g. My Hindi 3D Shorts"
                   className="h-8 px-2.5 rounded text-xs bg-[var(--df-code-bg)] border border-[var(--df-border)]"
                 />
                 <select
@@ -296,14 +299,14 @@ export function LeftPane({ activeRun, creatingNew, onCreatedRun }: LeftPaneProps
                 required
                 value={docContent}
                 onChange={(e) => setDocContent(e.target.value)}
-                placeholder="Paste style guidelines, winning scripts, or reference notes..."
+                placeholder="Describe the look you want: 2D or 3D, palette, lighting, character design, camera movement, pacing, Hindi voice tone, and what to avoid. Add notes from reference videos here."
                 className="w-full p-2.5 rounded text-xs bg-[var(--df-code-bg)] border border-[var(--df-border)]"
               />
               <button
                 type="submit"
                 className="h-8 px-3 rounded text-xs font-semibold bg-[var(--df-accent)] text-black cursor-pointer"
               >
-                Ingest into pgvector
+                Save to channel profile
               </button>
               {ragStatus && <div className="text-xs text-[var(--df-muted)]">{ragStatus}</div>}
             </form>

@@ -17,6 +17,7 @@ class VisualGenerator:
     def __init__(self, config: WorkerConfig):
         self.config = config
         self._local_pipe = None
+        self._nvidia_unavailable = False
 
     def generate_scene_image(
         self,
@@ -27,17 +28,16 @@ class VisualGenerator:
         seed: int = 42,
     ) -> str:
         os.makedirs(os.path.dirname(output_path), exist_ok=True)
-        enhanced_prompt = (
-            f"{prompt.strip()}, cinematic lighting, ultra sharp editorial photography, "
-            "high contrast, rich color grading, no text, no watermarks"
-        )
+        enhanced_prompt = f"{prompt.strip()}, cinematic lighting, ultra sharp, high contrast"
         backend = self.config.visual_backend
 
-        if backend in ("auto", "nvidia-nim") and self.config.nvidia_api_key:
+        if backend in ("auto", "nvidia-nim") and self.config.nvidia_api_key and not self._nvidia_unavailable:
             try:
                 return self._generate_nvidia_nim(enhanced_prompt, width, height, output_path, seed)
             except Exception as exc:
                 logger.warning("NVIDIA NIM image generation failed (%s)", exc)
+                if "404" in str(exc) or "410" in str(exc):
+                    self._nvidia_unavailable = True
                 if backend == "nvidia-nim":
                     raise
 

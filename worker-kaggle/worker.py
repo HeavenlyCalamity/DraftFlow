@@ -46,7 +46,7 @@ def concat_audio_files(audio_paths: list[str], output_wav_path: str, ffmpeg_bin:
         for idx, p in enumerate(audio_paths):
             norm_wav = os.path.join(os.path.dirname(output_wav_path), f"norm_{idx:02d}.wav")
             subprocess.run(
-                [ffmpeg_bin, "-y", "-i", p, "-ar", "24000", "-ac", "1", norm_wav],
+                [ffmpeg_bin, "-y", "-i", p, "-ar", "16000", "-ac", "1", norm_wav],
                 check=True,
                 capture_output=True,
                 text=True,
@@ -81,6 +81,9 @@ def process_render_job(
     job_id = str(assignment["jobId"])
     payload = json.loads(assignment["payloadJson"])
     width, height, scenes = parse_job_scenes(payload)
+    storyboard = payload.get("storyboard") or payload
+    narration_language = str(storyboard.get("narrationLanguage") or "Hindi").lower()
+    voice = str(storyboard.get("voice") or ("hi-IN-SwaraNeural" if narration_language == "hindi" else config.tts_voice))
 
     job_dir = os.path.abspath(os.path.join(config.work_dir, job_id))
     os.makedirs(job_dir, exist_ok=True)
@@ -103,7 +106,7 @@ def process_render_job(
             narration=narration,
             target_duration_seconds=target_dur,
             output_dir=job_dir,
-            voice=config.tts_voice,
+            voice=voice,
             ffprobe_bin=ffprobe_bin,
             mock_mode=mock_tts,
         )

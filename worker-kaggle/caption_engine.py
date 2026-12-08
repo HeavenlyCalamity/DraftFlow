@@ -24,9 +24,19 @@ def format_ass_timestamp(seconds: float) -> str:
     return f"{hours}:{minutes:02d}:{secs:02d}.{cs:02d}"
 
 
+def _load_wav_float32(audio_path: str):
+    """Read a 16kHz mono PCM WAV file into a float32 numpy array, avoiding PyAV av.open() quirks."""
+    import wave
+    import numpy as np
+
+    with wave.open(audio_path, "rb") as wf:
+        frames = wf.readframes(wf.getnframes())
+    return np.frombuffer(frames, dtype=np.int16).astype(np.float32) / 32768.0
+
+
 def extract_word_timings_whisper(
     audio_path: str,
-    model_size: str = "base.en",
+    model_size: str = "base",
 ) -> list[WordTiming]:
     """Use faster-whisper on CUDA (if available) or CPU to obtain word-level timestamps."""
     from faster_whisper import WhisperModel
@@ -42,7 +52,8 @@ def extract_word_timings_whisper(
         pass
 
     model = WhisperModel(model_size, device=device, compute_type=compute_type)
-    segments, _ = model.transcribe(audio_path, word_timestamps=True)
+    audio_input = _load_wav_float32(audio_path) if audio_path.lower().endswith(".wav") else audio_path
+    segments, _ = model.transcribe(audio_input, word_timestamps=True)
     words: list[WordTiming] = []
     for seg in segments:
         if not seg.words:
