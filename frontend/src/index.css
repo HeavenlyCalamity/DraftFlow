@@ -1,0 +1,60 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    --df-bg: #f7f8fa;
+    --df-panel: #ffffff;
+    --df-panel-elevated: #f1f3f5;
+    --df-border: #e5e7eb;
+    --df-text: #111827;
+    --df-muted: #6b7280;
+    --df-accent: #f59e0b;
+    --df-accent-soft: rgba(245, 158, 11, 0.14);
+    --df-success: #16a34a;
+    --df-danger: #dc2626;
+    --df-code-bg: #f8fafc;
+  }
+
+  html.dark {
+    --df-bg: #1a1a1a;
+    --df-panel: #282828;
+    --df-panel-elevated: #333333;
+    --df-border: #3c3c3c;
+    --df-text: #eff1f6;
+    --df-muted: #9ca3af;
+    --df-accent: #ffa116;
+    --df-accent-soft: rgba(255, 161, 22, 0.14);
+    --df-success: #2cbb5d;
+    --df-danger: #ef4743;
+    --df-code-bg: #1e1e1e;
+  }
+
+  * {
+    box-sizing: border-box;
+  }
+
+  body {
+    margin: 0;
+    font-family: "Google Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    background-color: var(--df-bg);
+    color: var(--df-text);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  code, pre, textarea.font-mono {
+    font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+  }
+}
+
+/* Subtle LeetCode-style thin scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--df-border);
+  border-radius: 9999px;
+}

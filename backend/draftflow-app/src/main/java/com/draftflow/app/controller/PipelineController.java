@@ -3,10 +3,13 @@ package com.draftflow.app.controller;
 import com.draftflow.agents.EditorialPipelineService;
 import com.draftflow.core.dto.CreatePipelineRequest;
 import com.draftflow.core.dto.PipelineRunResponse;
+import com.draftflow.core.dto.VideoStoryboard;
 import com.draftflow.core.model.PipelineStatus;
 import com.draftflow.core.model.WorkerJob;
 import com.draftflow.core.service.PipelineOrchestrationService;
 import com.draftflow.core.service.WorkerJobQueueService;
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -14,6 +17,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -40,15 +44,18 @@ public class PipelineController {
     private final PipelineOrchestrationService orchestrationService;
     private final WorkerJobQueueService workerJobQueueService;
     private final EditorialPipelineService editorialPipelineService;
+    private final ObjectMapper objectMapper;
 
     public PipelineController(
             PipelineOrchestrationService orchestrationService,
             WorkerJobQueueService workerJobQueueService,
-            EditorialPipelineService editorialPipelineService
+            EditorialPipelineService editorialPipelineService,
+            ObjectMapper objectMapper
     ) {
         this.orchestrationService = orchestrationService;
         this.workerJobQueueService = workerJobQueueService;
         this.editorialPipelineService = editorialPipelineService;
+        this.objectMapper = objectMapper;
     }
 
     @PostMapping
@@ -126,6 +133,15 @@ public class PipelineController {
                 "pipelineRunId", job.getPipelineRunId(),
                 "status", job.getStatus().name()
         ));
+    }
+
+    @PutMapping("/{id}/storyboard")
+    public PipelineRunResponse updateStoryboard(
+            @PathVariable UUID id,
+            @RequestBody VideoStoryboard storyboard
+    ) throws JsonProcessingException {
+        orchestrationService.saveStoryboard(id, objectMapper.writeValueAsString(storyboard));
+        return orchestrationService.getRun(id);
     }
 
     @PostMapping("/{id}/approve")

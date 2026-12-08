@@ -218,10 +218,15 @@ public class WorkerJobQueueService {
     }
 
     private String defaultPayload(PipelineRun run) {
+        int width = run.getAspectRatio().getWidth();
+        int height = run.getAspectRatio().getHeight();
+        String ratio = run.getAspectRatio().getLabel();
         if (run.getStoryboardJson() != null && !run.getStoryboardJson().isBlank()) {
-            return run.getStoryboardJson();
+            return "{\"aspectRatio\":\"" + ratio + "\",\"width\":" + width + ",\"height\":" + height
+                    + ",\"storyboard\":" + run.getStoryboardJson() + "}";
         }
         String escapedPrompt = run.getTopicPrompt().replace("\"", "\\\"");
-        return "{\"topicPrompt\":\"" + escapedPrompt + "\",\"aspectRatio\":\"" + run.getAspectRatio().getLabel() + "\"}";
+        return "{\"topicPrompt\":\"" + escapedPrompt + "\",\"aspectRatio\":\"" + ratio
+                + "\",\"width\":" + width + ",\"height\":" + height + "}";
     }
 }

@@ -24,7 +24,7 @@ logger = logging.getLogger("draftflow.worker")
 def parse_job_scenes(payload: dict[str, Any]) -> tuple[int, int, list[dict[str, Any]]]:
     width = int(payload.get("width") or 1080)
     height = int(payload.get("height") or 1920)
-    storyboard = payload.get("storyboard") or {}
+    storyboard = payload.get("storyboard") or payload
     scenes = storyboard.get("scenes") or []
     if not scenes:
         topic = payload.get("topicPrompt") or storyboard.get("title") or "AI Video Story"

@@ -7,5 +7,5 @@ public interface PublisherAdapter {
 
     PlatformType supports();
 
-    PublishResult publish(PipelineRun run, String videoDownloadUrl);
+    PublishResult publish(PipelineRun run, String videoDownloadUrl, String metadataJson);
 }
