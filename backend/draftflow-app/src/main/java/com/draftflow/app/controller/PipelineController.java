@@ -34,6 +34,10 @@ import java.util.UUID;
 @RequestMapping("/api/pipelines")
 public class PipelineController {
 
+    private static final long SSE_TIMEOUT_MILLIS = 660_000L;
+    private static final int SSE_POLL_COUNT = 40;
+    private static final long SSE_POLL_INTERVAL_MILLIS = 15_000L;
+
     private static final Set<PipelineStatus> SSE_STOP_STATES = EnumSet.of(
             PipelineStatus.AWAITING_APPROVAL,
             PipelineStatus.READY_TO_PUBLISH,
@@ -94,22 +98,25 @@ public class PipelineController {
     @GetMapping(value = "/{id}/events", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
     public SseEmitter streamEvents(@PathVariable UUID id) {
         orchestrationService.getEntity(id);
-        SseEmitter emitter = new SseEmitter(120_000L);
+        SseEmitter emitter = new SseEmitter(SSE_TIMEOUT_MILLIS);
         Thread.ofVirtual().name("sse-" + id).start(() -> {
             try {
                 String lastDigest = "";
-                for (int i = 0; i < 60; i++) {
+                for (int i = 0; i < SSE_POLL_COUNT; i++) {
                     PipelineRunResponse snapshot = orchestrationService.getRun(id);
                     String digest = snapshot.status() + "|" + snapshot.stages().size() + "|" + snapshot.updatedAt();
                     if (!digest.equals(lastDigest)) {
                         emitter.send(SseEmitter.event().name("pipeline").data(snapshot));
                         lastDigest = digest;
+                    } else {
+                        // Keep the stream alive through slow provider calls and idle pipeline stages.
+                        emitter.send(SseEmitter.event().comment("keep-alive"));
                     }
                     if (SSE_STOP_STATES.contains(snapshot.status())) {
                         emitter.complete();
                         return;
                     }
-                    Thread.sleep(2000L);
+                    Thread.sleep(SSE_POLL_INTERVAL_MILLIS);
                 }
                 emitter.complete();
             } catch (Exception ex) {
