@@ -15,7 +15,7 @@ const EMPTY_STORYBOARD: VideoStoryboard = {
   callToAction: '',
   musicMood: 'modern synth',
   narrationLanguage: 'Hindi',
-  voice: 'hi-IN-SwaraNeural',
+  voice: 'hi-IN-MadhurNeural',
   scenes: [],
 };
 

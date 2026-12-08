@@ -72,6 +72,14 @@ def synthesize_scene_audio(
     os.makedirs(output_dir, exist_ok=True)
     clean_text = (narration or "").strip()
 
+    if voice.startswith("hi-IN-"):
+        devanagari = sum("\u0900" <= char <= "\u097f" for char in clean_text)
+        if devanagari == 0:
+            raise ValueError(
+                f"Scene {scene_number} is set to Hindi voice {voice}, but narration contains no Devanagari text. "
+                "Regenerate the storyboard with natural Hindi narration in Devanagari."
+            )
+
     if mock_mode or not clean_text:
         wav_path = os.path.join(output_dir, f"scene_{scene_number:02d}.wav")
         dur = max(2.5, float(target_duration_seconds or 4.0))
@@ -85,8 +93,7 @@ def synthesize_scene_audio(
         scene_dur = max(audio_dur + 0.30, 2.5)
         return SceneAudio(scene_number, clean_text, mp3_path, audio_dur, scene_dur)
     except Exception as exc:
-        logger.warning("Edge-TTS failed for scene %d (%s); falling back to silent audio", scene_number, exc)
-        wav_path = os.path.join(output_dir, f"scene_{scene_number:02d}.wav")
-        dur = max(2.5, float(target_duration_seconds or 4.0))
-        generate_silent_wav(wav_path, dur)
-        return SceneAudio(scene_number, clean_text, wav_path, dur, dur)
+        raise RuntimeError(
+            f"Hindi/voice synthesis failed for scene {scene_number} using {voice}; "
+            "the render was stopped so silent or wrong-language audio cannot be published."
+        ) from exc

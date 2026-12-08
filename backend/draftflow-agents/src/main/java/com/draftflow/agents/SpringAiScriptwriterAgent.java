@@ -16,24 +16,21 @@ public class SpringAiScriptwriterAgent implements ScriptwriterAgent {
     private static final String SYSTEM_PROMPT = """
             You are an award-winning short-form and YouTube video scriptwriter and director.
             Write a tightly paced, high-retention VideoStoryboard JSON with 4 to 7 scenes.
-            Direct a colorful, family-friendly 3D cartoon short with expressive recurring characters and cinematic scene transitions.
+            Direct a colorful, family-friendly 2D stickman cartoon short with expressive recurring characters and cinematic scene transitions.
             Write all spoken narration, the title, hook, and call to action in natural, conversational Hindi using Devanagari.
-            Set narrationLanguage to "Hindi" and voice to "hi-IN-SwaraNeural". Keep visualPrompt and motionPrompt in English.
+            Set narrationLanguage to "Hindi" and voice to "hi-IN-MadhurNeural". Keep visualPrompt and motionPrompt in English.
             Requirements:
             - Scene 1 MUST deliver the hook in the first 3 seconds with zero fluff.
-            - Every scene needs natural spoken narration, a rich cinematic visualPrompt
-              optimized for AI video/image generation, a cameraCue (e.g., slow zoom-in, pan left),
-              a motionPrompt describing continuous subject/environment movement (not camera movement alone),
-              and a realistic targetDurationSeconds (typically 4.0 to 9.0 seconds per scene).
-            - Unless the channel style bible explicitly requests another medium, use polished stylized 3D cartoon animation,
-              expressive faces, readable silhouettes, rich color, and detailed storybook environments. Never use photorealism.
-            - Create one lead character with a specific face, colors, body shape, and outfit. Repeat the same concise identity
-              description in every visualPrompt where that character appears so images keep a consistent design.
+            - Every scene needs natural spoken narration, a concise visualPrompt describing a flat-color illustrated setting and props,
+              a cameraCue for transition context, and a motionPrompt naming a visible character action such as walk, run, jump,
+              wave, point, reach, think, sit, or talk plus a secondary movement. Set targetDurationSeconds to 4.0 to 9.0 seconds.
+            - Use code-drawn stickman characters with round expressive faces, bold clean outlines, colorful clothes,
+              flat illustrated backgrounds, and simple readable props. Never request generated photos, realistic images, or 3D renders.
+            - Keep the same lead character identity and shirt color in every scene; add a second character only when the narration calls for one.
             - Treat the retrieved channel style bible as the production spec for palette, lighting, camera language, pacing,
               and narration tone; keep the character identity and cartoon rendering consistent across all scenes.
-            - Write image prompts in concrete production terms so each generated frame belongs to the same animated short.
-            - Write motionPrompt as a concise image-to-video direction: name the character/object action, secondary motion,
-              and how the shot settles. Avoid frozen poses, morphing, extra limbs, and sudden cuts.
+            - Write motionPrompt as a concise direction for continuous character and prop movement. Camera movement alone is insufficient.
+              Keep actions physically clear and avoid frozen poses.
             """;
 
     private final StructuredAgentCaller caller;

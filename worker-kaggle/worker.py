@@ -9,11 +9,10 @@ from typing import Any
 
 from backend_client import BackendClient, HeartbeatContext
 from caption_engine import generate_captions
+from cartoon_engine import render_cartoon_scene_clip
 from config import WorkerConfig
-from motion_engine import animate_scene
 from tts_engine import SceneAudio, synthesize_scene_audio
-from video_composer import compose_final_video, render_animated_scene_clip, render_scene_clip, resolve_ffmpeg_binaries
-from visual_engine import VisualGenerator
+from video_composer import compose_final_video, resolve_ffmpeg_binaries
 
 logging.basicConfig(
     level=logging.INFO,
@@ -75,7 +74,7 @@ def concat_audio_files(audio_paths: list[str], output_wav_path: str, ffmpeg_bin:
 def process_render_job(
     assignment: dict[str, Any],
     config: WorkerConfig,
-    visual_gen: VisualGenerator,
+    visual_gen: Any = None,
     mock_tts: bool = False,
     use_whisper: bool = True,
 ) -> tuple[str, str, float, int, int]:
@@ -84,7 +83,10 @@ def process_render_job(
     width, height, scenes = parse_job_scenes(payload)
     storyboard = payload.get("storyboard") or payload
     narration_language = str(storyboard.get("narrationLanguage") or "Hindi").lower()
-    voice = str(storyboard.get("voice") or ("hi-IN-SwaraNeural" if narration_language == "hindi" else config.tts_voice))
+    voice = str(storyboard.get("voice") or ("hi-IN-MadhurNeural" if narration_language == "hindi" else config.tts_voice))
+    if narration_language == "hindi" and not voice.startswith("hi-IN-"):
+        logger.warning("Non-Hindi voice %r requested for Hindi narration; using hi-IN-MadhurNeural", voice)
+        voice = "hi-IN-MadhurNeural"
 
     job_dir = os.path.abspath(os.path.join(config.work_dir, job_id))
     os.makedirs(job_dir, exist_ok=True)
@@ -98,7 +100,6 @@ def process_render_job(
         scene_num = int(scene.get("sceneNumber") or (idx + 1))
         narration = str(scene.get("narration") or "").strip()
         visual_prompt = str(scene.get("visualPrompt") or narration or "cinematic abstract tech").strip()
-        camera_cue = str(scene.get("cameraCue") or "zoom in").strip()
         motion_prompt = str(scene.get("motionPrompt") or "").strip()
         target_dur = float(scene.get("targetDurationSeconds") or 4.5)
 
@@ -114,53 +115,17 @@ def process_render_job(
         )
         scene_audios.append(audio)
 
-        img_path = os.path.join(job_dir, f"scene_{scene_num:02d}.png")
-        visual_gen.generate_scene_image(
+        clip_path = os.path.join(job_dir, f"clip_{scene_num:02d}.mp4")
+        render_cartoon_scene_clip(
             prompt=visual_prompt,
+            motion_prompt=motion_prompt,
+            narration=narration,
+            audio=audio,
             width=width,
             height=height,
-            output_path=img_path,
-            seed=100 + scene_num,
+            output_clip_path=clip_path,
+            ffmpeg_bin=ffmpeg_bin,
         )
-
-        clip_path = os.path.join(job_dir, f"clip_{scene_num:02d}.mp4")
-        animated_path = os.path.join(job_dir, f"animated_{scene_num:02d}.mp4")
-        try:
-            animated = animate_scene(
-                config=config,
-                image_path=img_path,
-                visual_prompt=visual_prompt,
-                motion_prompt=motion_prompt,
-                camera_cue=camera_cue,
-                width=width,
-                height=height,
-                duration_seconds=target_dur,
-                output_path=animated_path,
-            )
-        except Exception as exc:
-            if config.video_backend != "auto":
-                raise
-            logger.warning("Scene %s AI animation unavailable; using camera motion fallback: %s", scene_num, exc)
-            animated = False
-        if animated:
-            render_animated_scene_clip(
-                video_path=animated_path,
-                audio=audio,
-                width=width,
-                height=height,
-                output_clip_path=clip_path,
-                ffmpeg_bin=ffmpeg_bin,
-            )
-        else:
-            render_scene_clip(
-                image_path=img_path,
-                audio=audio,
-                camera_cue=camera_cue,
-                width=width,
-                height=height,
-                output_clip_path=clip_path,
-                ffmpeg_bin=ffmpeg_bin,
-            )
         scene_clips.append(clip_path)
 
     combined_audio = os.path.join(job_dir, "combined_narration.wav")
@@ -194,7 +159,7 @@ def process_render_job(
     )
 
 
-def run_once(client: BackendClient, config: WorkerConfig, visual_gen: VisualGenerator) -> bool:
+def run_once(client: BackendClient, config: WorkerConfig, visual_gen: Any = None) -> bool:
     assignment = client.claim_next_job(config.worker_id)
     if not assignment:
         return False
@@ -208,7 +173,6 @@ def run_once(client: BackendClient, config: WorkerConfig, visual_gen: VisualGene
             video_path, thumb_path, duration, video_bytes, thumb_bytes = process_render_job(
                 assignment=assignment,
                 config=config,
-                visual_gen=visual_gen,
             )
 
             video_upload_url = assignment.get("videoUploadUrl")
@@ -245,17 +209,15 @@ def main() -> None:
 
     config = WorkerConfig.from_env()
     client = BackendClient(config.api_url, config.worker_secret)
-    visual_gen = VisualGenerator(config)
-
     logger.info("DraftFlow worker %s polling %s", config.worker_id, config.api_url)
     if args.once:
-        processed = run_once(client, config, visual_gen)
+        processed = run_once(client, config)
         logger.info("Run once finished (processed=%s)", processed)
         return
 
     while True:
         try:
-            processed = run_once(client, config, visual_gen)
+            processed = run_once(client, config)
             if not processed:
                 time.sleep(config.poll_interval_seconds)
         except KeyboardInterrupt:
