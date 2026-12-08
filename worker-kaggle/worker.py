@@ -103,7 +103,7 @@ def process_render_job(
         motion_prompt = str(scene.get("motionPrompt") or "").strip()
         target_dur = float(scene.get("targetDurationSeconds") or 4.5)
 
-        logger.info("Job %s | Scene %d/%d: synthesizing TTS & visual", job_id, idx + 1, len(scenes))
+        logger.info("Job %s | Scene %d/%d: synthesizing narration & drawing animated cartoon", job_id, idx + 1, len(scenes))
         audio = synthesize_scene_audio(
             scene_number=scene_num,
             narration=narration,
