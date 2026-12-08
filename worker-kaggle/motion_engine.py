@@ -44,9 +44,11 @@ def animate_scene(
     frames = max(25, min(197, int(round(max(1.05, min(duration_seconds, 8.2)) * 24))))
     action = motion_prompt.strip() or "Natural continuous movement, subtle secondary motion, stable character design."
     prompt = (
-        f"{visual_prompt.strip()}. Animate this exact image into one continuous cinematic shot. "
+        f"{visual_prompt.strip()}. Preserve the polished stylized 3D cartoon look and animate this exact image "
+        "into one continuous cinematic shot. "
         f"Action: {action} Camera: {camera_cue.strip()}. Preserve the subject's identity, clothing, "
-        "composition, and art style. Natural motion, stable anatomy, no cuts, no text, no new subjects."
+        "composition, character design, and art style. Natural expressive character motion, stable anatomy, "
+        "no cuts, no text, no new subjects."
     )
     payload = {
         "model_mode": "image2video",

@@ -28,7 +28,11 @@ class VisualGenerator:
         seed: int = 42,
     ) -> str:
         os.makedirs(os.path.dirname(output_path), exist_ok=True)
-        enhanced_prompt = f"{prompt.strip()}, cinematic lighting, ultra sharp, high contrast"
+        enhanced_prompt = (
+            f"{prompt.strip()}, polished stylized 3D cartoon animation, expressive character design, "
+            "clear readable silhouettes, appealing animated-film proportions, vibrant storybook environment, "
+            "cinematic color palette, clean detailed shapes, soft film lighting, no photorealism, no text, no watermark"
+        )
         backend = self.config.visual_backend
 
         if backend in ("auto", "nvidia-nim") and self.config.nvidia_api_key and not self._nvidia_unavailable:

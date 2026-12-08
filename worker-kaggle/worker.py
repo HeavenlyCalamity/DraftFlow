@@ -183,6 +183,7 @@ def process_render_job(
         job_dir=job_dir,
         ffmpeg_bin=ffmpeg_bin,
         ffprobe_bin=ffprobe_bin,
+        narration_audio_path=combined_audio,
     )
     return (
         result.video_path,

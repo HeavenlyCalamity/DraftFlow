@@ -140,34 +140,115 @@ def compose_final_video(
     ffmpeg_bin: str = "ffmpeg",
     ffprobe_bin: str = "ffprobe",
     bgm_path: str | None = None,
+    narration_audio_path: str | None = None,
 ) -> RenderResult:
-    concat_txt = os.path.join(job_dir, "concat.txt")
-    with open(concat_txt, "w", encoding="utf-8") as fh:
-        for clip in scene_clip_paths:
-            fh.write(f"file '{os.path.basename(clip)}'\n")
-
     merged_raw = os.path.join(job_dir, "merged_raw.mp4")
-    subprocess.run(
-        [
-            ffmpeg_bin,
-            "-y",
-            "-f", "concat",
-            "-safe", "0",
-            "-i", os.path.basename(concat_txt),
-            "-c", "copy",
+    if narration_audio_path:
+        transition_seconds = 0.42
+        transitions = ("fade", "smoothleft", "wipeleft", "slideright")
+        clip_durations = [probe_media_duration(path, ffprobe_bin=ffprobe_bin) for path in scene_clip_paths]
+        filters = [
+            f"[{index}:v]fps=30,settb=AVTB,setpts=PTS-STARTPTS,format=yuv420p[v{index}]"
+            for index in range(len(scene_clip_paths))
+        ]
+        current_video = "v0"
+        accumulated_duration = clip_durations[0]
+        for index in range(1, len(scene_clip_paths)):
+            output_label = f"vx{index}"
+            offset = max(0.0, accumulated_duration - transition_seconds)
+            transition = transitions[(index - 1) % len(transitions)]
+            filters.append(
+                f"[{current_video}][v{index}]xfade=transition={transition}:"
+                f"duration={transition_seconds:.3f}:offset={offset:.3f}[{output_label}]"
+            )
+            current_video = output_label
+            accumulated_duration += clip_durations[index] - transition_seconds
+
+        overlap_total = transition_seconds * max(0, len(scene_clip_paths) - 1)
+        if overlap_total > 0:
+            filters.append(
+                f"[{current_video}]tpad=stop_mode=clone:stop_duration={overlap_total:.3f},format=yuv420p[vout]"
+            )
+            current_video = "vout"
+
+        cmd = [ffmpeg_bin, "-y"]
+        for clip in scene_clip_paths:
+            cmd.extend(["-i", os.path.basename(clip)])
+        cmd.extend([
+            "-filter_complex", ";".join(filters),
+            "-map", f"[{current_video}]",
+            "-an",
+            "-c:v", "libx264",
+            "-preset", "medium",
+            "-crf", "18",
+            "-pix_fmt", "yuv420p",
+            "-movflags", "+faststart",
             os.path.basename(merged_raw),
-        ],
-        cwd=job_dir,
-        check=True,
-        capture_output=True,
-        text=True,
-    )
+        ])
+        subprocess.run(cmd, cwd=job_dir, check=True, capture_output=True, text=True)
+    else:
+        concat_txt = os.path.join(job_dir, "concat.txt")
+        with open(concat_txt, "w", encoding="utf-8") as fh:
+            for clip in scene_clip_paths:
+                fh.write(f"file '{os.path.basename(clip)}'\n")
+        subprocess.run(
+            [
+                ffmpeg_bin,
+                "-y",
+                "-f", "concat",
+                "-safe", "0",
+                "-i", os.path.basename(concat_txt),
+                "-c", "copy",
+                os.path.basename(merged_raw),
+            ],
+            cwd=job_dir,
+            check=True,
+            capture_output=True,
+            text=True,
+        )
 
     final_video = os.path.join(job_dir, "final.mp4")
     ass_basename = os.path.basename(ass_subtitles_path)
     vf_chain = f"ass={ass_basename}"
 
-    if bgm_path and os.path.exists(bgm_path):
+    if narration_audio_path:
+        audio_duration = probe_media_duration(narration_audio_path, ffprobe_bin=ffprobe_bin)
+        cmd = [
+            ffmpeg_bin,
+            "-y",
+            "-i", os.path.basename(merged_raw),
+            "-i", os.path.basename(narration_audio_path),
+        ]
+        if bgm_path and os.path.exists(bgm_path):
+            cmd.extend(["-stream_loop", "-1", "-i", bgm_path])
+            filter_complex = (
+                f"[0:v]ass={ass_basename}[v];"
+                "[1:a]aresample=44100,aformat=sample_fmts=fltp:channel_layouts=stereo[narration];"
+                "[2:a]volume=0.14[bgm];"
+                "[narration][bgm]amix=inputs=2:duration=first:dropout_transition=2,"
+                "loudnorm=I=-14:TP=-1.5:LRA=11[a]"
+            )
+        else:
+            filter_complex = (
+                f"[0:v]ass={ass_basename}[v];"
+                "[1:a]aresample=44100,aformat=sample_fmts=fltp:channel_layouts=stereo,"
+                "loudnorm=I=-14:TP=-1.5:LRA=11[a]"
+            )
+        cmd.extend([
+            "-filter_complex", filter_complex,
+            "-map", "[v]",
+            "-map", "[a]",
+            "-t", f"{audio_duration:.3f}",
+            "-c:v", "libx264",
+            "-preset", "medium",
+            "-crf", "18",
+            "-pix_fmt", "yuv420p",
+            "-movflags", "+faststart",
+            "-c:a", "aac",
+            "-b:a", "192k",
+            os.path.basename(final_video),
+        ])
+    elif bgm_path and os.path.exists(bgm_path):
         cmd = [
             ffmpeg_bin,
             "-y",

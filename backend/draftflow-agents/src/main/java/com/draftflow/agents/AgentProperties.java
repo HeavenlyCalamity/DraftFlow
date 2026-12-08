@@ -26,7 +26,7 @@ public class AgentProperties {
         private String apiKey;
         private String baseUrl = "https://generativelanguage.googleapis.com/v1beta";
         private String openAiBaseUrl = "https://generativelanguage.googleapis.com/v1beta/openai";
-        private String model = "gemini-2.5-flash";
+        private String model = "gemini-3.5-flash-lite";
         private String embeddingModel = "gemini-embedding-001";
         private boolean searchGroundingEnabled = true;
 
