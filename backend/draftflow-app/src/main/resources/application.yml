@@ -63,8 +63,8 @@ draftflow:
     nvidia:
       api-key: ${NVIDIA_API_KEY:}
       base-url: https://integrate.api.nvidia.com/v1
-      model: meta/llama-3.3-70b-instruct
-      embedding-model: baai/bge-m3
+      model: ${NVIDIA_CHAT_MODEL:nvidia/nemotron-3-ultra-550b-a55b}
+      embedding-model: ${NVIDIA_EMBEDDING_MODEL:nvidia/llama-nemotron-embed-1b-v2}
     critic:
       min-passing-score: 75
       max-revisions: 2

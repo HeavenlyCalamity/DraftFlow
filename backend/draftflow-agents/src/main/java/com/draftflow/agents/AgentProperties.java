@@ -52,8 +52,8 @@ public class AgentProperties {
     public static class NvidiaConfig {
         private String apiKey;
         private String baseUrl = "https://integrate.api.nvidia.com/v1";
-        private String model = "meta/llama-3.3-70b-instruct";
-        private String embeddingModel = "baai/bge-m3";
+        private String model = "nvidia/nemotron-3-ultra-550b-a55b";
+        private String embeddingModel = "nvidia/llama-nemotron-embed-1b-v2";
 
         public String getApiKey() { return apiKey; }
         public void setApiKey(String apiKey) { this.apiKey = apiKey; }

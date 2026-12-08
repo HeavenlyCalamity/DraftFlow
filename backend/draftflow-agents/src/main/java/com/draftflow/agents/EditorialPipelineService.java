@@ -121,7 +121,11 @@ public class EditorialPipelineService {
             }
 
             // 3. Index covered topic in RAG memory & optionally enqueue Kaggle render job
-            ragService.recordCoveredTopic(pipelineRunId.toString(), brief.title(), brief.angle(), run.getNiche());
+            try {
+                ragService.recordCoveredTopic(pipelineRunId.toString(), brief.title(), brief.angle(), run.getNiche());
+            } catch (Exception ragEx) {
+                log.warn("Failed to record covered topic in RAG for run {}: {}", pipelineRunId, ragEx.getMessage());
+            }
 
             if (autoEnqueueRender && storyboard != null) {
                 currentStage = "ENQUEUE_MEDIA";

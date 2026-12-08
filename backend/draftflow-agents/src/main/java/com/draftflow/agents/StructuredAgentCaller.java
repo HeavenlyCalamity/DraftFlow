@@ -32,7 +32,8 @@ public class StructuredAgentCaller {
                         .content()
         );
 
-        T parsed = converter.convert(rawContent);
+        String cleaned = rawContent == null ? "" : rawContent.replaceAll("(?s)<think>.*?</think>", "").trim();
+        T parsed = converter.convert(cleaned);
         if (parsed == null) {
             throw new IllegalStateException("AI provider returned empty structured response for " + targetType.getSimpleName());
         }

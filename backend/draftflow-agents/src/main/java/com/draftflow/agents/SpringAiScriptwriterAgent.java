@@ -4,10 +4,14 @@ import com.draftflow.core.dto.TopicBrief;
 import com.draftflow.core.dto.VideoStoryboard;
 import com.draftflow.core.model.AspectRatio;
 import com.draftflow.rag.RagService;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
 @Service
 public class SpringAiScriptwriterAgent implements ScriptwriterAgent {
+
+    private static final Logger log = LoggerFactory.getLogger(SpringAiScriptwriterAgent.class);
 
     private static final String SYSTEM_PROMPT = """
             You are an award-winning short-form and YouTube video scriptwriter and director.
@@ -30,9 +34,14 @@ public class SpringAiScriptwriterAgent implements ScriptwriterAgent {
 
     @Override
     public VideoStoryboard writeStoryboard(TopicBrief brief, AspectRatio aspectRatio, String criticFeedback) {
-        String brandContext = ragService.formatContext(brief.title() + " " + brief.angle(), 4, "brand_voice");
-        if (brandContext.isBlank()) {
-            brandContext = ragService.formatContext(brief.title(), 4, null);
+        String brandContext = "";
+        try {
+            brandContext = ragService.formatContext(brief.title() + " " + brief.angle(), 4, "brand_voice");
+            if (brandContext.isBlank()) {
+                brandContext = ragService.formatContext(brief.title(), 4, null);
+            }
+        } catch (Exception ex) {
+            log.warn("RAG lookup skipped during scriptwriting: {}", ex.getMessage());
         }
 
         String formatGuidance = aspectRatio == AspectRatio.PORTRAIT_9_16

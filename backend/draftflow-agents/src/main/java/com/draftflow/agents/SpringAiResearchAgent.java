@@ -3,6 +3,8 @@ package com.draftflow.agents;
 import com.draftflow.core.dto.TopicBrief;
 import com.draftflow.rag.RagProperties;
 import com.draftflow.rag.RagService;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
@@ -12,6 +14,8 @@ import java.util.Set;
 
 @Service
 public class SpringAiResearchAgent implements ResearchAgent {
+
+    private static final Logger log = LoggerFactory.getLogger(SpringAiResearchAgent.class);
 
     private static final String SYSTEM_PROMPT = """
             You are an elite viral content researcher for DraftFlow.
@@ -39,9 +43,15 @@ public class SpringAiResearchAgent implements ResearchAgent {
 
     @Override
     public TopicBrief research(String topicPrompt, String niche) {
-        boolean recentlyCovered = ragService.isTopicRecentlyCovered(
-                topicPrompt, ragProperties.getDuplicateTopicThreshold());
-        String ragContext = ragService.formatContext(topicPrompt, 5, null);
+        boolean recentlyCovered = false;
+        String ragContext = "";
+        try {
+            recentlyCovered = ragService.isTopicRecentlyCovered(
+                    topicPrompt, ragProperties.getDuplicateTopicThreshold());
+            ragContext = ragService.formatContext(topicPrompt, 5, null);
+        } catch (Exception ex) {
+            log.warn("RAG lookup skipped during research: {}", ex.getMessage());
+        }
         var grounded = searchClient.search(topicPrompt, niche);
 
         StringBuilder prompt = new StringBuilder();
