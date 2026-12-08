@@ -16,5 +16,9 @@ spring:
 draftflow:
   worker:
     secret: test-worker-secret
+  cors:
+    allowed-origins:
+      - http://localhost:5173
+      - https://*.vercel.app
   storage:
     enabled: false

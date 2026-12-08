@@ -41,7 +41,7 @@ draftflow:
   worker:
     secret: ${WORKER_SHARED_SECRET:dev-worker-secret}
   cors:
-    allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:5173}
+    allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:5173,https://*.vercel.app}
   storage:
     enabled: ${STORAGE_ENABLED:false}
     endpoint: ${S3_ENDPOINT:}

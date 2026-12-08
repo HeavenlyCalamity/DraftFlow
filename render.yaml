@@ -34,4 +34,4 @@ services:
       - key: WORKER_SHARED_SECRET
         generateValue: true
       - key: CORS_ALLOWED_ORIGINS
-        value: https://draftflow.vercel.app
+        value: https://*.vercel.app,http://localhost:5173
