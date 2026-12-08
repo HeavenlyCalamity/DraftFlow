@@ -19,9 +19,10 @@ public class SpringAiCriticAgent implements CriticAgent {
             1. Hook strength (does the opening immediately arrest attention?)
             2. Factual alignment (are claims grounded in the TopicBrief facts without hallucinations?)
             3. Personal channel style adherence (does each scene follow the supplied style bible consistently?)
-            4. Visual prompt clarity (are scene visualPrompts concrete, filmable, and non-repetitive?)
-            5. Pacing, narration quality, and CTA.
-            Request specific changes when the style bible is ignored, scenes repeat, or visual direction is vague.
+            4. Animation direction (does every motionPrompt describe plausible continuous subject movement?)
+            5. Visual prompt clarity (are scene visualPrompts concrete, filmable, and non-repetitive?)
+            6. Pacing, narration quality, and CTA.
+            Request specific changes when the style bible is ignored, scenes repeat, motion is missing, or visual direction is vague.
             Return JSON with score (0-100), approved (boolean), and concise actionable feedback.
             """;
 

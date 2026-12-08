@@ -184,7 +184,7 @@ export function ConsoleOutputPane({ activeRun, onApproved }: ConsoleOutputPanePr
                 </div>
                 <div className="space-y-2.5 text-xs">
                   <div className="font-semibold text-sm">{storyboard?.title || 'Rendered video'}</div>
-                  <div className="text-[11px] text-[var(--df-muted)]">{storyboard?.narrationLanguage || 'Hindi'} narration · AI generated scene visuals</div>
+                  <div className="text-[11px] text-[var(--df-muted)]">{storyboard?.narrationLanguage || 'Hindi'} narration · AI animated scene clips</div>
                   {activeRun.assets.map((a) => (
                     <div key={a.id} className="text-[11px] font-mono text-[var(--df-muted)]">
                       {a.assetType}: {a.storageKey}

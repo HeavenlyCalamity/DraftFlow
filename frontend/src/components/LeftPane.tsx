@@ -8,12 +8,14 @@ interface LeftPaneProps {
   activeRun: PipelineRunResponse | null;
   creatingNew: boolean;
   onCreatedRun: (run: PipelineRunResponse) => void;
+  visibleTabs?: LeftTab[];
+  initialTab?: LeftTab;
 }
 
 type LeftTab = 'brief' | 'rag' | 'stages';
 
-export function LeftPane({ activeRun, creatingNew, onCreatedRun }: LeftPaneProps) {
-  const [tab, setTab] = useState<LeftTab>('brief');
+export function LeftPane({ activeRun, creatingNew, onCreatedRun, visibleTabs = ['brief', 'rag', 'stages'], initialTab = 'brief' }: LeftPaneProps) {
+  const [tab, setTab] = useState<LeftTab>(initialTab);
 
   // New pipeline form state
   const [topicPrompt, setTopicPrompt] = useState('');
@@ -98,14 +100,20 @@ export function LeftPane({ activeRun, creatingNew, onCreatedRun }: LeftPaneProps
     <section className="h-full flex flex-col bg-[var(--df-panel)] rounded-lg border border-[var(--df-border)] overflow-hidden">
       {/* LeetCode-style Panel Tab Header */}
       <div className="h-10 shrink-0 px-2 border-b border-[var(--df-border)] bg-[var(--df-panel-elevated)] flex items-center gap-1">
+        {visibleTabs.includes('brief') && (
         <TabButton active={tab === 'brief'} onClick={() => setTab('brief')} icon={<FileText className="w-3.5 h-3.5" />} label="Brief" />
+        )}
+        {visibleTabs.includes('rag') && (
         <TabButton active={tab === 'rag'} onClick={() => setTab('rag')} icon={<Database className="w-3.5 h-3.5" />} label="RAG Memory" />
+        )}
+        {visibleTabs.includes('stages') && (
         <TabButton
           active={tab === 'stages'}
           onClick={() => setTab('stages')}
           icon={<History className="w-3.5 h-3.5" />}
           label={`Stages${activeRun ? ` (${activeRun.stages.length})` : ''}`}
         />
+        )}
       </div>
 
       <div className="flex-1 overflow-y-auto p-4 space-y-4">
@@ -116,7 +124,7 @@ export function LeftPane({ activeRun, creatingNew, onCreatedRun }: LeftPaneProps
               <h2 className="text-base font-semibold">Launch New Video Pipeline</h2>
             </div>
             <p className="text-xs text-[var(--df-muted)] leading-relaxed">
-              Describe your idea. DraftFlow researches the topic, writes a Hindi voiceover, creates cinematic images for each scene, and renders them into a captioned video. Review the storyboard and jump through scenes in the interactive preview.
+              Describe your idea. DraftFlow researches the topic, writes a Hindi voiceover, directs continuous movement in each scene, and renders an animated, captioned video.
             </p>
 
             <div>

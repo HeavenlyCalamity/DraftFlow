@@ -10,8 +10,9 @@ from typing import Any
 from backend_client import BackendClient, HeartbeatContext
 from caption_engine import generate_captions
 from config import WorkerConfig
+from motion_engine import animate_scene
 from tts_engine import SceneAudio, synthesize_scene_audio
-from video_composer import compose_final_video, render_scene_clip, resolve_ffmpeg_binaries
+from video_composer import compose_final_video, render_animated_scene_clip, render_scene_clip, resolve_ffmpeg_binaries
 from visual_engine import VisualGenerator
 
 logging.basicConfig(
@@ -98,6 +99,7 @@ def process_render_job(
         narration = str(scene.get("narration") or "").strip()
         visual_prompt = str(scene.get("visualPrompt") or narration or "cinematic abstract tech").strip()
         camera_cue = str(scene.get("cameraCue") or "zoom in").strip()
+        motion_prompt = str(scene.get("motionPrompt") or "").strip()
         target_dur = float(scene.get("targetDurationSeconds") or 4.5)
 
         logger.info("Job %s | Scene %d/%d: synthesizing TTS & visual", job_id, idx + 1, len(scenes))
@@ -122,15 +124,43 @@ def process_render_job(
         )
 
         clip_path = os.path.join(job_dir, f"clip_{scene_num:02d}.mp4")
-        render_scene_clip(
-            image_path=img_path,
-            audio=audio,
-            camera_cue=camera_cue,
-            width=width,
-            height=height,
-            output_clip_path=clip_path,
-            ffmpeg_bin=ffmpeg_bin,
-        )
+        animated_path = os.path.join(job_dir, f"animated_{scene_num:02d}.mp4")
+        try:
+            animated = animate_scene(
+                config=config,
+                image_path=img_path,
+                visual_prompt=visual_prompt,
+                motion_prompt=motion_prompt,
+                camera_cue=camera_cue,
+                width=width,
+                height=height,
+                duration_seconds=target_dur,
+                output_path=animated_path,
+            )
+        except Exception as exc:
+            if config.video_backend != "auto":
+                raise
+            logger.warning("Scene %s AI animation unavailable; using camera motion fallback: %s", scene_num, exc)
+            animated = False
+        if animated:
+            render_animated_scene_clip(
+                video_path=animated_path,
+                audio=audio,
+                width=width,
+                height=height,
+                output_clip_path=clip_path,
+                ffmpeg_bin=ffmpeg_bin,
+            )
+        else:
+            render_scene_clip(
+                image_path=img_path,
+                audio=audio,
+                camera_cue=camera_cue,
+                width=width,
+                height=height,
+                output_clip_path=clip_path,
+                ffmpeg_bin=ffmpeg_bin,
+            )
         scene_clips.append(clip_path)
 
     combined_audio = os.path.join(job_dir, "combined_narration.wav")

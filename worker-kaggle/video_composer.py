@@ -94,6 +94,45 @@ def render_scene_clip(
     return output_clip_path
 
 
+def render_animated_scene_clip(
+    video_path: str,
+    audio: SceneAudio,
+    width: int,
+    height: int,
+    output_clip_path: str,
+    ffmpeg_bin: str = "ffmpeg",
+) -> str:
+    """Normalize a generated motion clip and pair it with scene narration."""
+    duration = max(1.0, audio.scene_duration)
+    vf = (
+        f"scale={width}:{height}:force_original_aspect_ratio=increase,"
+        f"crop={width}:{height},fps=30,"
+        f"tpad=stop_mode=clone:stop_duration={duration:.3f},"
+        f"trim=duration={duration:.3f},setpts=PTS-STARTPTS,setsar=1,format=yuv420p"
+    )
+    cmd = [
+        ffmpeg_bin,
+        "-y",
+        "-i", video_path,
+        "-i", audio.audio_path,
+        "-filter_complex",
+        f"[0:v]{vf}[v];[1:a]aresample=44100,aformat=channel_layouts=stereo,apad=whole_dur={duration:.3f}[a]",
+        "-map", "[v]",
+        "-map", "[a]",
+        "-t", f"{duration:.3f}",
+        "-r", "30",
+        "-c:v", "libx264",
+        "-preset", "veryfast",
+        "-crf", "18",
+        "-pix_fmt", "yuv420p",
+        "-c:a", "aac",
+        "-b:a", "192k",
+        output_clip_path,
+    ]
+    subprocess.run(cmd, check=True, capture_output=True, text=True)
+    return output_clip_path
+
+
 def compose_final_video(
     scene_clip_paths: Sequence[str],
     ass_subtitles_path: str,

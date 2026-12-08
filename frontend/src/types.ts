@@ -26,6 +26,7 @@ export interface SceneSpec {
   sceneNumber: number;
   narration: string;
   visualPrompt: string;
+  motionPrompt?: string;
   cameraCue: string;
   targetDurationSeconds: number;
 }

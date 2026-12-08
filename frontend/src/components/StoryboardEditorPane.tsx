@@ -69,6 +69,7 @@ export function StoryboardEditorPane({ activeRun, onSaveStoryboard }: Storyboard
             sceneNumber: nextNum,
             narration: '',
             visualPrompt: '',
+            motionPrompt: '',
             cameraCue: 'zoom in',
             targetDurationSeconds: 4.5,
           },
@@ -252,6 +253,13 @@ export function StoryboardEditorPane({ activeRun, onSaveStoryboard }: Storyboard
                       />
                     </div>
                   </div>
+                  <textarea
+                    rows={2}
+                    value={scene.motionPrompt || ''}
+                    onChange={(e) => updateScene(idx, { motionPrompt: e.target.value })}
+                    placeholder="Animation direction: what moves, how it moves, and how the shot settles..."
+                    className="w-full p-2 rounded text-xs bg-[var(--df-code-bg)] border border-[var(--df-border)]"
+                  />
                 </div>
               </div>
             ))}

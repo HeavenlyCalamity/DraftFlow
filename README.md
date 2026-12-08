@@ -9,7 +9,7 @@ End-to-end multi-agent AI research, RAG, storyboard, 1080p video synthesis, and 
 | **Frontend** | **Vercel** (`frontend/`) | LeetCode-style split-pane studio (Google Sans, Light & Dark modes) |
 | **Backend** | **Render** (`backend/`, Docker, Java 21 + Spring AI) | Multi-agent orchestration, RAG queries, REST/SSE API, worker pull-queue |
 | **Database & Storage** | **Supabase** (Postgres + `pgvector` + S3 Storage) | Pipeline state, HNSW vector memory, presigned MP4/thumbnail storage |
-| **GPU Video Worker** | **Kaggle** (`worker-kaggle/kaggle_worker.ipynb`) | Pulls jobs over HTTPS, runs TTS + NVIDIA/GPU visuals + Whisper captions + FFmpeg 1080p render |
+| **GPU Video Worker** | **Kaggle** (`worker-kaggle/kaggle_worker.ipynb`) | Pulls jobs over HTTPS, generates scene keyframes, animates them with NVIDIA Cosmos image-to-video, adds TTS + Whisper captions, and renders a 1080p MP4 |
 
 ---
 
@@ -27,7 +27,7 @@ End-to-end multi-agent AI research, RAG, storyboard, 1080p video synthesis, and 
    - `DATABASE_URL`, `DATABASE_USERNAME`, `DATABASE_PASSWORD`
    - `S3_ENDPOINT`, `S3_REGION`, `S3_BUCKET`, `S3_ACCESS_KEY`, `S3_SECRET_KEY`
    - `GEMINI_API_KEY` (Google AI Studio key for Search Grounding & Critic/Research)
-   - `NVIDIA_API_KEY` (NVIDIA NIM key for Llama 3.3 70B, `baai/bge-m3` embeddings & FLUX.1 visuals)
+   - `NVIDIA_API_KEY` (NVIDIA API key for LLM/image generation and Cosmos image-to-video animation)
    - `WORKER_SHARED_SECRET` (random secret shared with Kaggle)
    - `CORS_ALLOWED_ORIGINS` (your Vercel URL, e.g. `https://draftflow.vercel.app`)
 
@@ -37,7 +37,7 @@ End-to-end multi-agent AI research, RAG, storyboard, 1080p video synthesis, and 
 
 ### 4. Kaggle (GPU Pull-Worker)
 1. Open `worker-kaggle/kaggle_worker.ipynb` on Kaggle with **GPU T4/P100** and **Internet** enabled.
-2. Add Kaggle Secrets: `DRAFTFLOW_API_URL`, `WORKER_SHARED_SECRET`, and `NVIDIA_API_KEY`.
+2. Add Kaggle Secrets: `DRAFTFLOW_API_URL`, `WORKER_SHARED_SECRET`, and `NVIDIA_API_KEY`. The NVIDIA key enables image-to-video generation for every scene. Set `VIDEO_BACKEND=kenburns` only if you want the legacy still-image camera-motion fallback.
 3. Run all cells to start polling Render and rendering 1080p MP4s.
 
 ---
