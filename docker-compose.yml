@@ -1,0 +1,46 @@
+services:
+  postgres:
+    image: pgvector/pgvector:pg17
+    container_name: draftflow-postgres
+    environment:
+      POSTGRES_DB: draftflow
+      POSTGRES_USER: draftflow
+      POSTGRES_PASSWORD: draftflow_local_password
+    ports:
+      - "5432:5432"
+    volumes:
+      - draftflow_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U draftflow"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  minio:
+    image: minio/minio:latest
+    container_name: draftflow-minio
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: draftflow_minio
+      MINIO_ROOT_PASSWORD: draftflow_minio_password
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    volumes:
+      - draftflow_minio:/data
+
+  minio-init:
+    image: minio/mc:latest
+    depends_on:
+      - minio
+    entrypoint: >
+      /bin/sh -c "
+      sleep 3;
+      mc alias set local http://minio:9000 draftflow_minio draftflow_minio_password;
+      mc mb -p local/draftflow-media || true;
+      exit 0;
+      "
+
+volumes:
+  draftflow_pgdata:
+  draftflow_minio:

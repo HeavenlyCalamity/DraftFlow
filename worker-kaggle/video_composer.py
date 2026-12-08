@@ -1,0 +1,201 @@
+import logging
+import os
+import shutil
+import subprocess
+from dataclasses import dataclass
+from typing import Sequence
+
+from tts_engine import SceneAudio, probe_media_duration
+
+logger = logging.getLogger("draftflow.composer")
+
+
+@dataclass(frozen=True)
+class RenderResult:
+    video_path: str
+    thumbnail_path: str
+    duration_seconds: float
+    video_size_bytes: int
+    thumbnail_size_bytes: int
+
+
+def resolve_ffmpeg_binaries() -> tuple[str, str]:
+    ffmpeg_bin = shutil.which("ffmpeg")
+    ffprobe_bin = shutil.which("ffprobe")
+    if not ffmpeg_bin:
+        try:
+            import imageio_ffmpeg
+            ffmpeg_bin = imageio_ffmpeg.get_ffmpeg_exe()
+        except Exception as exc:
+            raise RuntimeError("ffmpeg binary not found on PATH or via imageio-ffmpeg") from exc
+    return ffmpeg_bin, (ffprobe_bin or "ffprobe")
+
+
+def build_zoompan_filter(camera_cue: str, width: int, height: int, duration: float, fps: int = 30) -> str:
+    cue = (camera_cue or "").lower()
+    frames = max(30, int(round(duration * fps)))
+    up_w, up_h = width * 2, height * 2
+
+    if "zoom out" in cue:
+        zoom_expr = "max(1.0,1.15-0.0012*on)"
+        x_expr = "iw/2-(iw/zoom/2)"
+        y_expr = "ih/2-(ih/zoom/2)"
+    elif "pan left" in cue:
+        zoom_expr = "1.12"
+        x_expr = f"max(0,(iw-iw/zoom)*(1-on/{frames}))"
+        y_expr = "ih/2-(ih/zoom/2)"
+    elif "pan right" in cue:
+        zoom_expr = "1.12"
+        x_expr = f"min(iw-iw/zoom,(iw-iw/zoom)*(on/{frames}))"
+        y_expr = "ih/2-(ih/zoom/2)"
+    else:
+        # Smooth cinematic zoom-in default
+        zoom_expr = "min(1.15,1.0+0.0012*on)"
+        x_expr = "iw/2-(iw/zoom/2)"
+        y_expr = "ih/2-(ih/zoom/2)"
+
+    return (
+        f"scale={up_w}:{up_h}:force_original_aspect_ratio=increase,"
+        f"crop={up_w}:{up_h},"
+        f"zoompan=z='{zoom_expr}':x='{x_expr}':y='{y_expr}':d={frames}:s={width}x{height}:fps={fps},"
+        f"format=yuv420p"
+    )
+
+
+def render_scene_clip(
+    image_path: str,
+    audio: SceneAudio,
+    camera_cue: str,
+    width: int,
+    height: int,
+    output_clip_path: str,
+    ffmpeg_bin: str = "ffmpeg",
+) -> str:
+    vf = build_zoompan_filter(camera_cue, width, height, audio.scene_duration)
+    cmd = [
+        ffmpeg_bin,
+        "-y",
+        "-loop", "1",
+        "-i", image_path,
+        "-i", audio.audio_path,
+        "-filter_complex",
+        f"[0:v]{vf}[v];[1:a]aresample=44100,aformat=channel_layouts=stereo,apad=whole_dur={audio.scene_duration:.3f}[a]",
+        "-map", "[v]",
+        "-map", "[a]",
+        "-t", f"{audio.scene_duration:.3f}",
+        "-c:v", "libx264",
+        "-preset", "veryfast",
+        "-crf", "18",
+        "-c:a", "aac",
+        "-b:a", "192k",
+        output_clip_path,
+    ]
+    subprocess.run(cmd, check=True, capture_output=True, text=True)
+    return output_clip_path
+
+
+def compose_final_video(
+    scene_clip_paths: Sequence[str],
+    ass_subtitles_path: str,
+    job_dir: str,
+    ffmpeg_bin: str = "ffmpeg",
+    ffprobe_bin: str = "ffprobe",
+    bgm_path: str | None = None,
+) -> RenderResult:
+    concat_txt = os.path.join(job_dir, "concat.txt")
+    with open(concat_txt, "w", encoding="utf-8") as fh:
+        for clip in scene_clip_paths:
+            fh.write(f"file '{os.path.basename(clip)}'\n")
+
+    merged_raw = os.path.join(job_dir, "merged_raw.mp4")
+    subprocess.run(
+        [
+            ffmpeg_bin,
+            "-y",
+            "-f", "concat",
+            "-safe", "0",
+            "-i", os.path.basename(concat_txt),
+            "-c", "copy",
+            os.path.basename(merged_raw),
+        ],
+        cwd=job_dir,
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+
+    final_video = os.path.join(job_dir, "final.mp4")
+    ass_basename = os.path.basename(ass_subtitles_path)
+    vf_chain = f"ass={ass_basename}"
+
+    if bgm_path and os.path.exists(bgm_path):
+        cmd = [
+            ffmpeg_bin,
+            "-y",
+            "-i", os.path.basename(merged_raw),
+            "-stream_loop", "-1",
+            "-i", bgm_path,
+            "-filter_complex",
+            f"[0:v]{vf_chain}[v];"
+            "[1:a]volume=0.14[bgm];"
+            "[0:a][bgm]amix=inputs=2:duration=first:dropout_transition=2,"
+            "loudnorm=I=-14:TP=-1.5:LRA=11[a]",
+            "-map", "[v]",
+            "-map", "[a]",
+            "-c:v", "libx264",
+            "-preset", "medium",
+            "-crf", "18",
+            "-pix_fmt", "yuv420p",
+            "-movflags", "+faststart",
+            "-c:a", "aac",
+            "-b:a", "192k",
+            os.path.basename(final_video),
+        ]
+    else:
+        cmd = [
+            ffmpeg_bin,
+            "-y",
+            "-i", os.path.basename(merged_raw),
+            "-vf", vf_chain,
+            "-af", "loudnorm=I=-14:TP=-1.5:LRA=11",
+            "-c:v", "libx264",
+            "-preset", "medium",
+            "-crf", "18",
+            "-pix_fmt", "yuv420p",
+            "-movflags", "+faststart",
+            "-c:a", "aac",
+            "-b:a", "192k",
+            os.path.basename(final_video),
+        ]
+
+    subprocess.run(cmd, cwd=job_dir, check=True, capture_output=True, text=True)
+
+    thumbnail_path = os.path.join(job_dir, "thumbnail.jpg")
+    subprocess.run(
+        [
+            ffmpeg_bin,
+            "-y",
+            "-ss", "0.8",
+            "-i", os.path.basename(final_video),
+            "-vframes", "1",
+            "-q:v", "2",
+            os.path.basename(thumbnail_path),
+        ],
+        cwd=job_dir,
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+
+    try:
+        duration = probe_media_duration(final_video, ffprobe_bin=ffprobe_bin)
+    except Exception:
+        duration = 0.0
+
+    return RenderResult(
+        video_path=final_video,
+        thumbnail_path=thumbnail_path,
+        duration_seconds=duration,
+        video_size_bytes=os.path.getsize(final_video),
+        thumbnail_size_bytes=os.path.getsize(thumbnail_path),
+    )

@@ -1,0 +1,35 @@
+# Java / Maven
+target/
+*.jar
+*.war
+*.ear
+.mvn/
+!.mvn/wrapper/maven-wrapper.jar
+
+# IDEs
+.idea/
+*.iml
+.vscode/
+.settings/
+.classpath
+.project
+
+# Env & secrets
+.env
+.env.local
+*.pem
+*.key
+
+# Node / Frontend
+node_modules/
+dist/
+
+# Python / Kaggle worker
+__pycache__/
+*.pyc
+.venv/
+tmp_media/
+
+# OS
+.DS_Store
+Thumbs.db
