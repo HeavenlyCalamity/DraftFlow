@@ -39,6 +39,7 @@ class StructuredAgentCallerTest {
 
         assertThat(result.title()).isEqualTo("Fixed title");
         assertThat(prompts).hasSize(2);
-        assertThat(prompts.get(1)).contains("REPAIR:", "literal line breaks");
+        assertThat(prompts.get(1))
+                .contains("REPAIR:", "Escape quotes", "invalid response to repair", invalidJson);
     }
 }

@@ -34,6 +34,8 @@ public class SpringAiScriptwriterAgent implements ScriptwriterAgent {
               and narration tone; keep the character identity and cartoon rendering consistent across all scenes.
             - Write motionPrompt as a concise direction for continuous character and prop movement. Camera movement alone is insufficient.
               Keep actions physically clear and avoid frozen poses.
+            - Return exactly one JSON object matching the provided schema. Quote every property name; escape line breaks and control
+              characters inside strings. Do not add markdown, comments, or text outside the JSON object.
             """;
 
     private final StructuredAgentCaller caller;
