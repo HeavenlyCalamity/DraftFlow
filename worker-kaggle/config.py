@@ -18,6 +18,10 @@ class WorkerConfig:
     work_dir: str
     video_backend: str = "cartoon-code"
     nvidia_video_endpoint: str = "https://ai.api.nvidia.com/v1/cosmos/nvidia/cosmos3-nano"
+    google_cloud_project: str = ""
+    google_cloud_location: str = "us-central1"
+    google_cloud_storage_bucket: str = ""
+    google_video_model: str = "veo-3.1-fast-generate-001"
 
     @classmethod
     def from_env(cls) -> "WorkerConfig":
@@ -29,6 +33,10 @@ class WorkerConfig:
             visual_backend=os.getenv("VISUAL_BACKEND", "auto").strip().lower(),
             video_backend=os.getenv("VIDEO_BACKEND", "cartoon-code").strip().lower(),
             nvidia_video_endpoint=os.getenv("NVIDIA_VIDEO_ENDPOINT", "https://ai.api.nvidia.com/v1/cosmos/nvidia/cosmos3-nano").strip(),
+            google_cloud_project=os.getenv("GOOGLE_CLOUD_PROJECT", "").strip(),
+            google_cloud_location=os.getenv("GOOGLE_CLOUD_LOCATION", "us-central1").strip(),
+            google_cloud_storage_bucket=os.getenv("GOOGLE_CLOUD_STORAGE_BUCKET", "").strip(),
+            google_video_model=os.getenv("GOOGLE_VIDEO_MODEL", "veo-3.1-fast-generate-001").strip(),
             nvidia_genai_model=os.getenv("NVIDIA_GENAI_MODEL", "black-forest-labs/flux.1-schnell").strip(),
             local_diffusers_model=os.getenv("LOCAL_DIFFUSERS_MODEL", "stabilityai/sdxl-turbo").strip(),
             tts_voice=os.getenv("TTS_VOICE", "hi-IN-SwaraNeural").strip(),

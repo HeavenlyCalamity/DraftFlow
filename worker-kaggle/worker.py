@@ -12,7 +12,8 @@ from caption_engine import generate_captions
 from cartoon_engine import render_cartoon_scene_clip
 from config import WorkerConfig
 from tts_engine import SceneAudio, synthesize_scene_audio
-from video_composer import compose_final_video, resolve_ffmpeg_binaries
+from veo_engine import generate_veo_scene_clip
+from video_composer import compose_final_video, render_animated_scene_clip, resolve_ffmpeg_binaries
 
 logging.basicConfig(
     level=logging.INFO,
@@ -103,7 +104,7 @@ def process_render_job(
         motion_prompt = str(scene.get("motionPrompt") or "").strip()
         target_dur = float(scene.get("targetDurationSeconds") or 4.5)
 
-        logger.info("Job %s | Scene %d/%d: synthesizing narration & drawing animated cartoon", job_id, idx + 1, len(scenes))
+        logger.info("Job %s | Scene %d/%d: synthesizing narration", job_id, idx + 1, len(scenes))
         audio = synthesize_scene_audio(
             scene_number=scene_num,
             narration=narration,
@@ -116,16 +117,38 @@ def process_render_job(
         scene_audios.append(audio)
 
         clip_path = os.path.join(job_dir, f"clip_{scene_num:02d}.mp4")
-        render_cartoon_scene_clip(
-            prompt=visual_prompt,
-            motion_prompt=motion_prompt,
-            narration=narration,
-            audio=audio,
-            width=width,
-            height=height,
-            output_clip_path=clip_path,
-            ffmpeg_bin=ffmpeg_bin,
-        )
+        if config.video_backend == "vertex-veo":
+            generated_path = os.path.join(job_dir, f"veo_{scene_num:02d}.mp4")
+            generate_veo_scene_clip(
+                config=config,
+                visual_prompt=visual_prompt,
+                motion_prompt=motion_prompt,
+                width=width,
+                height=height,
+                target_duration_seconds=audio.scene_duration,
+                output_path=generated_path,
+            )
+            render_animated_scene_clip(
+                video_path=generated_path,
+                audio=audio,
+                width=width,
+                height=height,
+                output_clip_path=clip_path,
+                ffmpeg_bin=ffmpeg_bin,
+            )
+        elif config.video_backend == "cartoon-code":
+            render_cartoon_scene_clip(
+                prompt=visual_prompt,
+                motion_prompt=motion_prompt,
+                narration=narration,
+                audio=audio,
+                width=width,
+                height=height,
+                output_clip_path=clip_path,
+                ffmpeg_bin=ffmpeg_bin,
+            )
+        else:
+            raise RuntimeError(f"Unsupported VIDEO_BACKEND: {config.video_backend}")
         scene_clips.append(clip_path)
 
     combined_audio = os.path.join(job_dir, "combined_narration.wav")

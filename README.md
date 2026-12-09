@@ -9,7 +9,7 @@ End-to-end multi-agent AI research, RAG, storyboard, 1080p video synthesis, and 
 | **Frontend** | **Vercel** (`frontend/`) | LeetCode-style split-pane studio (Google Sans, Light & Dark modes) |
 | **Backend** | **Render** (`backend/`, Docker, Java 21 + Spring AI) | Multi-agent orchestration, RAG queries, REST/SSE API, worker pull-queue |
 | **Database & Storage** | **Supabase** (Postgres + `pgvector` + S3 Storage) | Pipeline state, HNSW vector memory, presigned MP4/thumbnail storage |
-| **GPU Video Worker** | **Kaggle** (`worker-kaggle/kaggle_worker.ipynb`) | Pulls jobs over HTTPS, draws a 30-fps 2D cartoon animation, adds Hindi TTS + Whisper captions, and renders a 1080p MP4 |
+| **Video Worker** | **Google Cloud VM** or **Kaggle** (`worker-kaggle/`) | Pulls jobs over HTTPS, generates stylized anime clips with Vertex AI Veo or draws local cartoons, adds Hindi TTS + Whisper captions, and renders a 30-fps MP4 |
 
 ---
 
@@ -38,7 +38,18 @@ End-to-end multi-agent AI research, RAG, storyboard, 1080p video synthesis, and 
 ### 4. Kaggle (GPU Pull-Worker)
 1. Open `worker-kaggle/kaggle_worker.ipynb` on Kaggle with **GPU T4/P100** and **Internet** enabled.
 2. Add Kaggle Secrets: `DRAFTFLOW_API_URL` and `WORKER_SHARED_SECRET`. Hindi narration defaults to the `hi-IN-SwaraNeural` Edge TTS voice; the storyboard editor also offers `hi-IN-MadhurNeural`.
-3. Run all cells to start polling Render and rendering 1080p MP4s.
+3. Run all cells to start polling Render.
+
+### 5. Google Cloud Vertex AI video generation
+1. On the Google Cloud project used by the worker VM, enable the **Vertex AI API** and make sure billing is active.
+2. Grant the VM's service account **Vertex AI User** on the project and **Storage Object User** on a Cloud Storage bucket used for temporary Veo outputs.
+3. Set these worker environment variables in `/etc/draftflow-worker.env`:
+   - `VIDEO_BACKEND=vertex-veo`
+   - `GOOGLE_CLOUD_PROJECT` (project ID)
+   - `GOOGLE_CLOUD_LOCATION=us-central1`
+   - `GOOGLE_CLOUD_STORAGE_BUCKET` (bucket name only, without `gs://`)
+   - `GOOGLE_VIDEO_MODEL=veo-3.1-fast-generate-001` (720p, lower-cost Veo variant)
+4. In the worker virtual environment, install `google-genai` and `google-cloud-storage`, then restart `draftflow-worker`. Each scene is billed as a Veo video-generation request; check current Vertex AI pricing and configure a budget alert before rendering.
 
 ---
 

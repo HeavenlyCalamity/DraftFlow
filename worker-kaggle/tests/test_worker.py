@@ -23,6 +23,7 @@ from config import WorkerConfig
 from tts_engine import SceneAudio, synthesize_scene_audio
 from video_composer import build_scene_concat_filter, build_zoompan_filter
 from cartoon_engine import FPS
+from veo_engine import build_video_prompt, choose_video_duration
 from visual_engine import VisualGenerator
 import worker
 
@@ -73,6 +74,16 @@ class VideoComposerFilterTests(unittest.TestCase):
 
         pan_left = build_zoompan_filter("pan left", 1080, 1920, 3.0)
         self.assertIn("1-on/90", pan_left)
+
+
+class VeoPromptTests(unittest.TestCase):
+    def test_selects_supported_duration_and_requests_2d_animation(self):
+        self.assertEqual(choose_video_duration(4.5), 4)
+        self.assertEqual(choose_video_duration(7.5), 8)
+        prompt = build_video_prompt("A girl enters a library", "She runs in and waves")
+        self.assertIn("hand-drawn 2D Japanese anime cartoon", prompt)
+        self.assertIn("not a photograph", prompt)
+        self.assertIn("She runs in and waves", prompt)
 
 
 class VisualAndAudioFallbackTests(unittest.TestCase):
