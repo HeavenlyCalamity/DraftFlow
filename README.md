@@ -37,7 +37,7 @@ End-to-end multi-agent AI research, RAG, storyboard, 1080p video synthesis, and 
 
 ### 4. Kaggle (GPU Pull-Worker)
 1. Open `worker-kaggle/kaggle_worker.ipynb` on Kaggle with **GPU T4/P100** and **Internet** enabled.
-2. Add Kaggle Secrets: `DRAFTFLOW_API_URL` and `WORKER_SHARED_SECRET`. Hindi narration defaults to the `hi-IN-SwaraNeural` Edge TTS voice; the storyboard editor also offers `hi-IN-MadhurNeural`.
+2. Add Kaggle Secrets: `DRAFTFLOW_API_URL` and `WORKER_SHARED_SECRET`. Kaggle uses Edge TTS by default; the storyboard editor offers `hi-IN-SwaraNeural` and `hi-IN-MadhurNeural`.
 3. Run all cells to start polling Render.
 
 ### 5. Google Cloud Vertex AI video generation
@@ -49,7 +49,9 @@ End-to-end multi-agent AI research, RAG, storyboard, 1080p video synthesis, and 
    - `GOOGLE_CLOUD_LOCATION=us-central1`
    - `GOOGLE_CLOUD_STORAGE_BUCKET` (bucket name only, without `gs://`)
    - `GOOGLE_VIDEO_MODEL=veo-3.1-fast-generate-001` (720p, lower-cost Veo variant)
-4. In the worker virtual environment, install `google-genai` and `google-cloud-storage`, then restart `draftflow-worker`. Each scene is billed as a Veo video-generation request; check current Vertex AI pricing and configure a budget alert before rendering.
+   - `TTS_BACKEND=google-cloud`
+   - `GOOGLE_TTS_VOICE=hi-IN-Chirp3-HD-Achernar`
+4. Enable the **Cloud Text-to-Speech API**. In the worker virtual environment, install the packages from `worker-kaggle/requirements.txt`, then restart `draftflow-worker`. Veo video generation and Chirp HD speech synthesis are billed; check current pricing and configure a budget alert before rendering.
 
 ---
 

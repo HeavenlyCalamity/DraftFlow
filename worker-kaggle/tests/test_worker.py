@@ -5,7 +5,7 @@ import os
 import sys
 import tempfile
 import unittest
-from types import SimpleNamespace
+from types import ModuleType, SimpleNamespace
 from unittest.mock import MagicMock, patch
 
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
@@ -16,6 +16,7 @@ from backend_client import BackendClient
 from caption_engine import (
     WordTiming,
     build_proportional_word_timings,
+    extract_word_timings_whisper,
     format_ass_timestamp,
     group_words_into_captions,
     write_ass_subtitles,
@@ -55,6 +56,21 @@ class CaptionEngineTests(unittest.TestCase):
             self.assertIn("PlayResX: 1080", content)
             self.assertIn("PlayResY: 1920", content)
             self.assertIn("Dialogue:", content)
+
+    def test_whisper_is_forced_to_transcribe_hindi(self):
+        whisper_module = ModuleType("faster_whisper")
+        whisper_module.WhisperModel = MagicMock()
+        whisper_module.WhisperModel.return_value.transcribe.return_value = ([], None)
+
+        with patch.dict(sys.modules, {"faster_whisper": whisper_module}):
+            extract_word_timings_whisper("combined.mp3", language="hi")
+
+        whisper_module.WhisperModel.return_value.transcribe.assert_called_once_with(
+            "combined.mp3",
+            word_timestamps=True,
+            language="hi",
+            task="transcribe",
+        )
 
 
 class VideoComposerFilterTests(unittest.TestCase):
@@ -111,6 +127,30 @@ class VeoPromptTests(unittest.TestCase):
 
         with self.assertRaisesRegex(RuntimeError, "Safety-filtered count: 1"):
             extract_video_uri_from_operation(operation)
+
+
+class GoogleTtsTests(unittest.TestCase):
+    def test_google_tts_backend_synthesizes_with_configured_voice(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            with patch("tts_engine._synthesize_google_cloud_tts") as synthesize, patch(
+                "tts_engine.probe_media_duration",
+                return_value=2.0,
+            ):
+                audio = synthesize_scene_audio(
+                    scene_number=1,
+                    narration="यह एक परीक्षण है।",
+                    target_duration_seconds=3.0,
+                    output_dir=tmpdir,
+                    voice="hi-IN-Chirp3-HD-Achernar",
+                    tts_backend="google-cloud",
+                )
+
+        self.assertEqual(audio.audio_duration, 2.0)
+        synthesize.assert_called_once_with(
+            "यह एक परीक्षण है।",
+            "hi-IN-Chirp3-HD-Achernar",
+            os.path.join(tmpdir, "scene_01.mp3"),
+        )
 
 
 class VisualAndAudioFallbackTests(unittest.TestCase):

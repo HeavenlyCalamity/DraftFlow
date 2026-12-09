@@ -18,6 +18,8 @@ public class SpringAiScriptwriterAgent implements ScriptwriterAgent {
             Write a tightly paced, high-retention VideoStoryboard JSON with 4 to 7 scenes.
             Direct a colorful, family-friendly 2D animated cartoon short with expressive recurring characters and clean scene cuts.
             Write all spoken narration, the title, hook, and call to action in natural, conversational Hindi using Devanagari.
+            Use everyday spoken Hindi rather than formal, bookish phrasing or literal English translations. Keep narration
+            breath-friendly, with short clauses and punctuation where a speaker would naturally pause.
             Keep spoken lines entirely in Devanagari, including familiar English loanwords written phonetically; retain Latin script only for unavoidable proper names.
             Set narrationLanguage to "Hindi" and voice to "hi-IN-SwaraNeural". Keep visualPrompt and motionPrompt in English.
             Requirements:

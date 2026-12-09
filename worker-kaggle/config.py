@@ -22,6 +22,8 @@ class WorkerConfig:
     google_cloud_location: str = "us-central1"
     google_cloud_storage_bucket: str = ""
     google_video_model: str = "veo-3.1-fast-generate-001"
+    tts_backend: str = "edge"
+    google_tts_voice: str = "hi-IN-Chirp3-HD-Achernar"
 
     @classmethod
     def from_env(cls) -> "WorkerConfig":
@@ -37,6 +39,8 @@ class WorkerConfig:
             google_cloud_location=os.getenv("GOOGLE_CLOUD_LOCATION", "us-central1").strip(),
             google_cloud_storage_bucket=os.getenv("GOOGLE_CLOUD_STORAGE_BUCKET", "").strip(),
             google_video_model=os.getenv("GOOGLE_VIDEO_MODEL", "veo-3.1-fast-generate-001").strip(),
+            tts_backend=os.getenv("TTS_BACKEND", "edge").strip().lower(),
+            google_tts_voice=os.getenv("GOOGLE_TTS_VOICE", "hi-IN-Chirp3-HD-Achernar").strip(),
             nvidia_genai_model=os.getenv("NVIDIA_GENAI_MODEL", "black-forest-labs/flux.1-schnell").strip(),
             local_diffusers_model=os.getenv("LOCAL_DIFFUSERS_MODEL", "stabilityai/sdxl-turbo").strip(),
             tts_voice=os.getenv("TTS_VOICE", "hi-IN-SwaraNeural").strip(),

@@ -85,6 +85,10 @@ def process_render_job(
     storyboard = payload.get("storyboard") or payload
     narration_language = str(storyboard.get("narrationLanguage") or "Hindi").lower()
     voice = str(storyboard.get("voice") or ("hi-IN-SwaraNeural" if narration_language == "hindi" else config.tts_voice))
+    if config.tts_backend == "google-cloud" and narration_language == "hindi":
+        if not config.google_tts_voice.startswith("hi-IN-Chirp3-HD-"):
+            raise ValueError("GOOGLE_TTS_VOICE must be a Hindi Chirp 3 HD voice for Hindi narration")
+        voice = config.google_tts_voice
     if narration_language == "hindi" and not voice.startswith("hi-IN-"):
         logger.warning("Non-Hindi voice %r requested for Hindi narration; using hi-IN-SwaraNeural", voice)
         voice = "hi-IN-SwaraNeural"
@@ -113,6 +117,7 @@ def process_render_job(
             voice=voice,
             ffprobe_bin=ffprobe_bin,
             mock_mode=mock_tts,
+            tts_backend=config.tts_backend,
         )
         scene_audios.append(audio)
 
@@ -163,6 +168,7 @@ def process_render_job(
         height=height,
         whisper_model=config.whisper_model,
         use_whisper=use_whisper and not mock_tts,
+        language="hi" if narration_language == "hindi" else None,
     )
 
     result = compose_final_video(

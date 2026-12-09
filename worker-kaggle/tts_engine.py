@@ -60,6 +60,27 @@ async def _synthesize_edge_tts(text: str, voice: str, output_path: str) -> None:
     await communicate.save(output_path)
 
 
+def _synthesize_google_cloud_tts(text: str, voice: str, output_path: str) -> None:
+    from google.cloud import texttospeech
+
+    locale = "-".join(voice.split("-")[:2])
+    client = texttospeech.TextToSpeechClient()
+    response = client.synthesize_speech(
+        input=texttospeech.SynthesisInput(text=text),
+        voice=texttospeech.VoiceSelectionParams(
+            language_code=locale,
+            name=voice,
+        ),
+        audio_config=texttospeech.AudioConfig(
+            audio_encoding=texttospeech.AudioEncoding.MP3,
+        ),
+    )
+    if not response.audio_content:
+        raise RuntimeError(f"Google Cloud TTS returned empty audio for voice {voice}")
+    with open(output_path, "wb") as audio_file:
+        audio_file.write(response.audio_content)
+
+
 def synthesize_scene_audio(
     scene_number: int,
     narration: str,
@@ -68,6 +89,7 @@ def synthesize_scene_audio(
     voice: str,
     ffprobe_bin: str = "ffprobe",
     mock_mode: bool = False,
+    tts_backend: str = "edge",
 ) -> SceneAudio:
     os.makedirs(output_dir, exist_ok=True)
     clean_text = (narration or "").strip()
@@ -88,12 +110,17 @@ def synthesize_scene_audio(
 
     mp3_path = os.path.join(output_dir, f"scene_{scene_number:02d}.mp3")
     try:
-        asyncio.run(_synthesize_edge_tts(clean_text, voice, mp3_path))
+        if tts_backend == "google-cloud":
+            _synthesize_google_cloud_tts(clean_text, voice, mp3_path)
+        elif tts_backend == "edge":
+            asyncio.run(_synthesize_edge_tts(clean_text, voice, mp3_path))
+        else:
+            raise ValueError(f"Unsupported TTS_BACKEND: {tts_backend}")
         audio_dur = probe_media_duration(mp3_path, ffprobe_bin=ffprobe_bin)
         scene_dur = max(audio_dur + 0.30, 2.5)
         return SceneAudio(scene_number, clean_text, mp3_path, audio_dur, scene_dur)
     except Exception as exc:
         raise RuntimeError(
-            f"Hindi/voice synthesis failed for scene {scene_number} using {voice}; "
+            f"Voice synthesis failed for scene {scene_number} using {voice} via {tts_backend}; "
             "the render was stopped so silent or wrong-language audio cannot be published."
         ) from exc

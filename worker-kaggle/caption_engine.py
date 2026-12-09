@@ -37,6 +37,7 @@ def _load_wav_float32(audio_path: str):
 def extract_word_timings_whisper(
     audio_path: str,
     model_size: str = "base",
+    language: str | None = None,
 ) -> list[WordTiming]:
     """Use faster-whisper on CUDA (if available) or CPU to obtain word-level timestamps."""
     from faster_whisper import WhisperModel
@@ -53,7 +54,12 @@ def extract_word_timings_whisper(
 
     model = WhisperModel(model_size, device=device, compute_type=compute_type)
     audio_input = _load_wav_float32(audio_path) if audio_path.lower().endswith(".wav") else audio_path
-    segments, _ = model.transcribe(audio_input, word_timestamps=True)
+    segments, _ = model.transcribe(
+        audio_input,
+        word_timestamps=True,
+        language=language,
+        task="transcribe",
+    )
     words: list[WordTiming] = []
     for seg in segments:
         if not seg.words:
@@ -152,11 +158,16 @@ def generate_captions(
     height: int,
     whisper_model: str = "base.en",
     use_whisper: bool = True,
+    language: str | None = None,
 ) -> str:
     words: list[WordTiming] = []
     if use_whisper and os.path.exists(combined_audio_path):
         try:
-            words = extract_word_timings_whisper(combined_audio_path, model_size=whisper_model)
+            words = extract_word_timings_whisper(
+                combined_audio_path,
+                model_size=whisper_model,
+                language=language,
+            )
         except Exception as exc:
             logger.warning("Whisper caption alignment failed (%s); using proportional timings", exc)
 

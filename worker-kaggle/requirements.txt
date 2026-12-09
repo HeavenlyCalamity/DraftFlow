@@ -9,3 +9,4 @@ torch>=2.5.0
 imageio-ffmpeg>=0.6.0
 google-genai>=1.55.0,<2.0.0
 google-cloud-storage>=2.19.0
+google-cloud-texttospeech>=2.16.0,<3.0.0
