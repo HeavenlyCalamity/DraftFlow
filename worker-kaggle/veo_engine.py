@@ -30,6 +30,28 @@ def build_video_prompt(visual_prompt: str, motion_prompt: str) -> str:
     )
 
 
+def extract_video_uri_from_operation(operation) -> str:
+    result = operation.result
+    generated_videos = result.generated_videos if result else None
+    if not generated_videos:
+        filtered_count = getattr(result, "rai_media_filtered_count", None)
+        filtered_reasons = getattr(result, "rai_media_filtered_reasons", None)
+        filter_details = ""
+        if filtered_count or filtered_reasons:
+            filter_details = (
+                f" Safety-filtered count: {filtered_count}; reasons: {filtered_reasons}."
+            )
+        raise RuntimeError(
+            "Vertex AI Veo operation completed without a generated video."
+            f"{filter_details}"
+        )
+
+    video_uri = generated_videos[0].video.uri
+    if not video_uri or not video_uri.startswith("gs://"):
+        raise RuntimeError("Vertex AI Veo returned a video without a valid Google Cloud Storage URI")
+    return video_uri
+
+
 def generate_veo_scene_clip(
     config: WorkerConfig,
     visual_prompt: str,
@@ -81,13 +103,7 @@ def generate_veo_scene_clip(
         time.sleep(10)
         operation = client.operations.get(operation)
 
-    response = operation.response
-    generated_videos = response.generated_videos if response else None
-    if not generated_videos:
-        raise RuntimeError("Vertex AI Veo completed without returning a generated video")
-    video_uri = generated_videos[0].video.uri
-    if not video_uri or not video_uri.startswith("gs://"):
-        raise RuntimeError("Vertex AI Veo returned a video without a valid Google Cloud Storage URI")
+    video_uri = extract_video_uri_from_operation(operation)
 
     bucket_name, separator, object_name = video_uri[5:].partition("/")
     if not separator or not object_name:

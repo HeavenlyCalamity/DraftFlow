@@ -62,7 +62,12 @@ public class SpringAiCriticAgent implements CriticAgent {
                 prompt.append("  Scene ").append(scene.sceneNumber())
                         .append(" (").append(scene.targetDurationSeconds()).append("s): ")
                         .append(scene.narration())
-                        .append(" | Visual: ").append(scene.visualPrompt()).append('\n');
+                        .append(" | Visual: ").append(scene.visualPrompt())
+                        .append(" | Motion: ")
+                        .append(scene.motionPrompt() == null || scene.motionPrompt().isBlank()
+                                ? "[MISSING]"
+                                : scene.motionPrompt())
+                        .append('\n');
             }
         }
 

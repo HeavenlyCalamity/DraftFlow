@@ -5,6 +5,7 @@ import os
 import sys
 import tempfile
 import unittest
+from types import SimpleNamespace
 from unittest.mock import MagicMock, patch
 
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
@@ -23,7 +24,7 @@ from config import WorkerConfig
 from tts_engine import SceneAudio, synthesize_scene_audio
 from video_composer import build_scene_concat_filter, build_zoompan_filter
 from cartoon_engine import FPS
-from veo_engine import build_video_prompt, choose_video_duration
+from veo_engine import build_video_prompt, choose_video_duration, extract_video_uri_from_operation
 from visual_engine import VisualGenerator
 import worker
 
@@ -84,6 +85,32 @@ class VeoPromptTests(unittest.TestCase):
         self.assertIn("hand-drawn 2D Japanese anime cartoon", prompt)
         self.assertIn("not a photograph", prompt)
         self.assertIn("She runs in and waves", prompt)
+
+    def test_reads_generated_video_from_operation_result(self):
+        operation = SimpleNamespace(
+            result=SimpleNamespace(
+                generated_videos=[
+                    SimpleNamespace(video=SimpleNamespace(uri="gs://bucket/output/scene.mp4"))
+                ]
+            )
+        )
+
+        self.assertEqual(
+            extract_video_uri_from_operation(operation),
+            "gs://bucket/output/scene.mp4",
+        )
+
+    def test_reports_safety_filter_details_when_no_video_is_returned(self):
+        operation = SimpleNamespace(
+            result=SimpleNamespace(
+                generated_videos=[],
+                rai_media_filtered_count=1,
+                rai_media_filtered_reasons=["policy"],
+            )
+        )
+
+        with self.assertRaisesRegex(RuntimeError, "Safety-filtered count: 1"):
+            extract_video_uri_from_operation(operation)
 
 
 class VisualAndAudioFallbackTests(unittest.TestCase):
