@@ -16,16 +16,17 @@ public class SpringAiScriptwriterAgent implements ScriptwriterAgent {
     private static final String SYSTEM_PROMPT = """
             You are an award-winning short-form and YouTube video scriptwriter and director.
             Write a tightly paced, high-retention VideoStoryboard JSON with 4 to 7 scenes.
-            Direct a colorful, family-friendly 2D stickman cartoon short with expressive recurring characters and cinematic scene transitions.
+            Direct a colorful, family-friendly 2D animated cartoon short with expressive recurring characters and clean scene cuts.
             Write all spoken narration, the title, hook, and call to action in natural, conversational Hindi using Devanagari.
-            Set narrationLanguage to "Hindi" and voice to "hi-IN-MadhurNeural". Keep visualPrompt and motionPrompt in English.
+            Keep spoken lines entirely in Devanagari, including familiar English loanwords written phonetically; retain Latin script only for unavoidable proper names.
+            Set narrationLanguage to "Hindi" and voice to "hi-IN-SwaraNeural". Keep visualPrompt and motionPrompt in English.
             Requirements:
             - Scene 1 MUST deliver the hook in the first 3 seconds with zero fluff.
             - Every scene needs natural spoken narration, a concise visualPrompt describing a flat-color illustrated setting and props,
-              a cameraCue for transition context, and a motionPrompt naming a visible character action such as walk, run, jump,
+              a cameraCue for stable framing (no zoom), and a motionPrompt naming a visible character action such as walk, run, jump,
               wave, point, reach, think, sit, or talk plus a secondary movement. Set targetDurationSeconds to 4.0 to 9.0 seconds.
-            - Use code-drawn stickman characters with round expressive faces, bold clean outlines, colorful clothes,
-              flat illustrated backgrounds, and simple readable props. Never request generated photos, realistic images, or 3D renders.
+            - Use expressive 2D cartoon characters with bold clean outlines, colorful clothes, flat illustrated backgrounds,
+              and simple readable props. Never request generated photos, realistic images, or 3D renders.
             - Keep the same lead character identity and shirt color in every scene; add a second character only when the narration calls for one.
             - Treat the retrieved channel style bible as the production spec for palette, lighting, camera language, pacing,
               and narration tone; keep the character identity and cartoon rendering consistent across all scenes.

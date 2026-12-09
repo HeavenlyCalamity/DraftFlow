@@ -83,10 +83,10 @@ def process_render_job(
     width, height, scenes = parse_job_scenes(payload)
     storyboard = payload.get("storyboard") or payload
     narration_language = str(storyboard.get("narrationLanguage") or "Hindi").lower()
-    voice = str(storyboard.get("voice") or ("hi-IN-MadhurNeural" if narration_language == "hindi" else config.tts_voice))
+    voice = str(storyboard.get("voice") or ("hi-IN-SwaraNeural" if narration_language == "hindi" else config.tts_voice))
     if narration_language == "hindi" and not voice.startswith("hi-IN-"):
-        logger.warning("Non-Hindi voice %r requested for Hindi narration; using hi-IN-MadhurNeural", voice)
-        voice = "hi-IN-MadhurNeural"
+        logger.warning("Non-Hindi voice %r requested for Hindi narration; using hi-IN-SwaraNeural", voice)
+        voice = "hi-IN-SwaraNeural"
 
     job_dir = os.path.abspath(os.path.join(config.work_dir, job_id))
     os.makedirs(job_dir, exist_ok=True)

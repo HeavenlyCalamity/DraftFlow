@@ -133,6 +133,13 @@ def render_animated_scene_clip(
     return output_clip_path
 
 
+def build_scene_concat_filter(scene_count: int) -> str:
+    if scene_count < 1:
+        raise ValueError("At least one scene clip is required")
+    inputs = "".join(f"[v{index}]" for index in range(scene_count))
+    return f"{inputs}concat=n={scene_count}:v=1:a=0[vout]"
+
+
 def compose_final_video(
     scene_clip_paths: Sequence[str],
     ass_subtitles_path: str,
@@ -144,39 +151,18 @@ def compose_final_video(
 ) -> RenderResult:
     merged_raw = os.path.join(job_dir, "merged_raw.mp4")
     if narration_audio_path:
-        transition_seconds = 0.42
-        transitions = ("fade", "smoothleft", "wipeleft", "slideright")
-        clip_durations = [probe_media_duration(path, ffprobe_bin=ffprobe_bin) for path in scene_clip_paths]
         filters = [
             f"[{index}:v]fps=30,settb=AVTB,setpts=PTS-STARTPTS,format=yuv420p[v{index}]"
             for index in range(len(scene_clip_paths))
         ]
-        current_video = "v0"
-        accumulated_duration = clip_durations[0]
-        for index in range(1, len(scene_clip_paths)):
-            output_label = f"vx{index}"
-            offset = max(0.0, accumulated_duration - transition_seconds)
-            transition = transitions[(index - 1) % len(transitions)]
-            filters.append(
-                f"[{current_video}][v{index}]xfade=transition={transition}:"
-                f"duration={transition_seconds:.3f}:offset={offset:.3f}[{output_label}]"
-            )
-            current_video = output_label
-            accumulated_duration += clip_durations[index] - transition_seconds
-
-        overlap_total = transition_seconds * max(0, len(scene_clip_paths) - 1)
-        if overlap_total > 0:
-            filters.append(
-                f"[{current_video}]tpad=stop_mode=clone:stop_duration={overlap_total:.3f},format=yuv420p[vout]"
-            )
-            current_video = "vout"
+        filters.append(build_scene_concat_filter(len(scene_clip_paths)))
 
         cmd = [ffmpeg_bin, "-y"]
         for clip in scene_clip_paths:
             cmd.extend(["-i", os.path.basename(clip)])
         cmd.extend([
             "-filter_complex", ";".join(filters),
-            "-map", f"[{current_video}]",
+            "-map", "[vout]",
             "-an",
             "-c:v", "libx264",
             "-preset", "medium",

@@ -15,7 +15,7 @@ const EMPTY_STORYBOARD: VideoStoryboard = {
   callToAction: '',
   musicMood: 'modern synth',
   narrationLanguage: 'Hindi',
-  voice: 'hi-IN-MadhurNeural',
+  voice: 'hi-IN-SwaraNeural',
   scenes: [],
 };
 
@@ -221,37 +221,26 @@ export function StoryboardEditorPane({ activeRun, onSaveStoryboard }: Storyboard
                     placeholder="Spoken narration line..."
                     className="w-full p-2 rounded text-xs bg-[var(--df-code-bg)] border border-[var(--df-border)]"
                   />
-                  <div className="grid grid-cols-1 md:grid-cols-3 gap-2">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
                     <input
                       type="text"
                       value={scene.visualPrompt}
                       onChange={(e) => updateScene(idx, { visualPrompt: e.target.value })}
                       placeholder="Visual prompt..."
-                      className="md:col-span-2 h-8 px-2 rounded text-xs bg-[var(--df-code-bg)] border border-[var(--df-border)]"
+                      className="h-8 px-2 rounded text-xs bg-[var(--df-code-bg)] border border-[var(--df-border)]"
                     />
-                    <div className="flex gap-1.5">
-                      <select
-                        value={scene.cameraCue || 'zoom in'}
-                        onChange={(e) => updateScene(idx, { cameraCue: e.target.value })}
-                        className="flex-1 h-8 px-1.5 rounded text-xs bg-[var(--df-code-bg)] border border-[var(--df-border)]"
-                      >
-                        <option value="zoom in">zoom in</option>
-                        <option value="zoom out">zoom out</option>
-                        <option value="pan left">pan left</option>
-                        <option value="pan right">pan right</option>
-                      </select>
-                      <input
-                        type="number"
-                        step="0.5"
-                        min="2"
-                        max="20"
-                        value={scene.targetDurationSeconds}
-                        onChange={(e) =>
-                          updateScene(idx, { targetDurationSeconds: Number(e.target.value) || 4 })
-                        }
-                        className="w-16 h-8 px-1.5 rounded text-xs font-mono bg-[var(--df-code-bg)] border border-[var(--df-border)]"
-                      />
-                    </div>
+                    <input
+                      type="number"
+                      step="0.5"
+                      min="2"
+                      max="20"
+                      aria-label="Scene duration in seconds"
+                      value={scene.targetDurationSeconds}
+                      onChange={(e) =>
+                        updateScene(idx, { targetDurationSeconds: Number(e.target.value) || 4 })
+                      }
+                      className="h-8 px-2 rounded text-xs font-mono bg-[var(--df-code-bg)] border border-[var(--df-border)]"
+                    />
                   </div>
                   <textarea
                     rows={2}

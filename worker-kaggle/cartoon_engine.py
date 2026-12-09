@@ -1,4 +1,4 @@
-"""Code-drawn stick-figure cartoon scenes with continuous character motion."""
+"""Frame-by-frame 2D cartoon scenes with continuous character motion."""
 from __future__ import annotations
 
 import math
@@ -11,7 +11,7 @@ from PIL import Image, ImageDraw
 
 from tts_engine import SceneAudio
 
-FPS = 24
+FPS = 30
 BASE_W, BASE_H = 720, 1280
 INK = (37, 42, 58)
 SKIN = (255, 207, 159)
@@ -69,21 +69,34 @@ def _draw_character(draw: ImageDraw.ImageDraw, cx: float, ground: float, t: floa
                     mirrored: bool = False) -> None:
     s = scale
     direction = -1 if mirrored else 1
-    bob = 7 * math.sin(t*8 + (1.7 if mirrored else 0))
-    gait = math.sin(t*7 + (1.5 if mirrored else 0)) if action in ("walk", "run") else 0
+    bob = (10 if action == "run" else 7) * math.sin(t*(11 if action == "run" else 8) + (1.7 if mirrored else 0))
+    gait = math.sin(t*(10 if action == "run" else 7) + (1.5 if mirrored else 0)) if action in ("walk", "run") else 0
     jump = max(0, math.sin((t % 1.5) / 1.5 * math.pi)) * 42 if action == "jump" else 0
     x, gy = cx, ground - bob - jump
     head_r = 48*s
     head_y = gy - 365*s
     stroke = max(7, int(13*s))
     draw.ellipse((x-head_r, head_y-head_r, x+head_r, head_y+head_r), fill=SKIN, outline=INK, width=stroke)
+    # A simple swept fringe and side locks make the lead read as a designed cartoon character.
+    hair = (45, 43, 62)
+    draw.pieslice((x-head_r-5*s, head_y-head_r-11*s, x+head_r+5*s, head_y+head_r*.55),
+                  180, 355, fill=hair, outline=INK, width=max(3, int(4*s)))
+    draw.polygon(
+        [(x-31*s, head_y-29*s), (x-7*s, head_y-48*s), (x+3*s, head_y-24*s),
+         (x+23*s, head_y-43*s), (x+38*s, head_y-14*s), (x+12*s, head_y-22*s)],
+        fill=hair,
+    )
     # Eyes and expressive eyebrows
     look = 7 * direction
     for ex in (-17, 17):
-        draw.ellipse((x+ex*s+look-4*s, head_y-7*s, x+ex*s+look+4*s, head_y+2*s), fill=INK)
-    draw.arc((x-25*s, head_y-31*s, x-4*s, head_y-18*s), 190, 345, fill=INK, width=max(3, int(4*s)))
-    draw.arc((x+4*s, head_y-31*s, x+25*s, head_y-18*s), 190, 345, fill=INK, width=max(3, int(4*s)))
-    mouth_open = talking and int(t*8) % 2 == 0
+        eye_x = x+ex*s+look
+        draw.ellipse((eye_x-5*s, head_y-9*s, eye_x+5*s, head_y+5*s), fill=(255,255,255))
+        draw.ellipse((eye_x-2*s, head_y-6*s, eye_x+3*s, head_y+3*s), fill=INK)
+    draw.arc((x-25*s, head_y-34*s, x-4*s, head_y-17*s), 190, 345, fill=INK, width=max(3, int(4*s)))
+    draw.arc((x+4*s, head_y-34*s, x+25*s, head_y-17*s), 190, 345, fill=INK, width=max(3, int(4*s)))
+    draw.ellipse((x-31*s, head_y+18*s, x-20*s, head_y+25*s), fill=(245,151,145))
+    draw.ellipse((x+20*s, head_y+18*s, x+31*s, head_y+25*s), fill=(245,151,145))
+    mouth_open = talking and int(t*12) % 2 == 0
     if mouth_open:
         draw.ellipse((x-8*s, head_y+15*s, x+9*s, head_y+29*s), fill=(139,55,70))
     else:
@@ -92,8 +105,10 @@ def _draw_character(draw: ImageDraw.ImageDraw, cx: float, ground: float, t: floa
     shoulder_y = gy - 285*s
     hip_y = gy - 125*s
     torso_bottom = gy - 132*s
-    # Bright shirt body, then ink outline
+    # Bright shirt body, then ink outline and collar detail.
     draw.rounded_rectangle((x-34*s, shoulder_y, x+34*s, torso_bottom), radius=int(22*s), fill=color, outline=INK, width=stroke)
+    draw.polygon([(x-12*s, shoulder_y+4*s), (x, shoulder_y+20*s), (x+12*s, shoulder_y+4*s)],
+                 fill=(255,255,255), outline=INK)
     # Arms move independently; wave/point/reach create legible gestures.
     swing = gait * 42*s * direction
     left_hand = (x-76*s + swing, shoulder_y + 95*s)
@@ -148,7 +163,8 @@ def _frame(prompt: str, motion: str, number: int, total: int, narration: str, ha
     action = _action(motion + " " + prompt)
     bob_x = 18 * math.sin(t*1.3)
     ground = h*.76
-    _draw_character(draw, w*.46+bob_x, ground, t, action, (81,155,238), True, scale=1.08)
+    travel = 34 * math.sin(t*1.7) if action in ("walk", "run") else 0
+    _draw_character(draw, w*.46+bob_x+travel, ground, t, action, (81,155,238), True, scale=1.08)
     if has_friend:
         # A second character reacts with an independent, gentle idle/talk cycle.
         _draw_character(draw, w*.78, ground+5, t, "talk", (255,143,108), False, scale=.78, mirrored=True)

@@ -21,7 +21,8 @@ from caption_engine import (
 )
 from config import WorkerConfig
 from tts_engine import SceneAudio, synthesize_scene_audio
-from video_composer import build_zoompan_filter
+from video_composer import build_scene_concat_filter, build_zoompan_filter
+from cartoon_engine import FPS
 from visual_engine import VisualGenerator
 import worker
 
@@ -55,6 +56,13 @@ class CaptionEngineTests(unittest.TestCase):
 
 
 class VideoComposerFilterTests(unittest.TestCase):
+    def test_animation_frame_rate_and_hard_cut_scene_join(self):
+        self.assertEqual(FPS, 30)
+        self.assertEqual(
+            build_scene_concat_filter(3),
+            "[v0][v1][v2]concat=n=3:v=1:a=0[vout]",
+        )
+
     def test_camera_cue_filters(self):
         zoom_in = build_zoompan_filter("slow zoom in", 1080, 1920, 4.0)
         self.assertIn("scale=2160:3840", zoom_in)
